@@ -70,6 +70,18 @@
 //! Смещение адреса DDRAM для второй строки
 #define LCD1602_DDRAM_ROW1_OFFSET 0x40u
 
+//! Символ курсора
+#define LCD1602_CURSOR            '>'
+
+//! Символ пробела
+#define LCD1602_SPACE             ' '
+
+//! Отступ в символах для курсора в RenderLine
+#define LCD1602_CURSOR_TAB        2
+
+//! Максимальное количество символов для вывода (без учёта курсора и отступа)
+#define LCD1602_MAX_OUT_STRING_CHARS (LCD1602_COLS - LCD1602_CURSOR_TAB)
+
 //! Признак инициализации драйвера
 static uint8_t lcd1602IsInitialized = 0u;
 
@@ -761,6 +773,9 @@ Lcd1602Status Lcd1602Driver_Init(void)
 }
 
 //! \brief  Вывод строки с текущей позиции курсора (только ASCII)
+//! \param[in] pText - указатель на строку (ASCII, без кириллицы)
+//! \note   Вывод ограничен 32 символами (LCD1602_DDRAM_TOTAL_CELLS).
+//!         Ответственность за содержимое строки - на приложении.
 void Lcd1602Driver_Print(const char *pText)
 {
     uint8_t printedCount = 0u;
@@ -785,6 +800,11 @@ void Lcd1602Driver_Print(const char *pText)
 }
 
 //! \brief  Вывод строки в заданную позицию (только ASCII)
+//! \param[in] row   - номер строки (0..1)
+//! \param[in] col   - номер столбца (0..15)
+//! \param[in] pText - указатель на строку (ASCII, без кириллицы)
+//! \note   Если row/col вне допустимого диапазона - функция ничего не делает.
+//!         Строка обрезается по границе строки LCD.
 void Lcd1602Driver_PrintAt(uint8_t row, uint8_t col, const char *pText)
 {
     uint8_t currentCol = 0u;
@@ -815,6 +835,7 @@ void Lcd1602Driver_PrintAt(uint8_t row, uint8_t col, const char *pText)
 }
 
 //! \brief  Вывод одного символа с текущей позиции курсора
+//! \param[in] symbol - код символа
 void Lcd1602Driver_PutChar(char symbol)
 {
     if (lcd1602IsInitialized == 0u)
@@ -826,6 +847,7 @@ void Lcd1602Driver_PutChar(char symbol)
 }
 
 //! \brief  Вывод целого числа со знаком
+//! \param[in] number - число для вывода
 void Lcd1602Driver_PrintNumber(int32_t number)
 {
     const char *pString = NULL;
@@ -841,6 +863,8 @@ void Lcd1602Driver_PrintNumber(int32_t number)
 }
 
 //! \brief  Вывод целого числа со знаком с ведущими нулями
+//! \param[in] number - число для вывода
+//! \param[in] width  - минимальная ширина поля (знак учитывается в ширине)
 void Lcd1602Driver_PrintNumberPadded(int32_t number, uint8_t width)
 {
     const char *pString = NULL;
@@ -886,6 +910,11 @@ void Lcd1602Driver_PrintNumberPadded(int32_t number, uint8_t width)
 
 //! \brief  Вывод строки в кодировке UTF-8 с поддержкой кириллицы
 //!         с текущей позиции курсора
+//! \param[in] pText - указатель на строку UTF-8
+//! \note   Латиница, цифры, пробелы и знаки препинания выводятся как есть.
+//!         Неподдерживаемые буквы заменяются на '?'.
+//!         Символы '\n' и '\r' игнорируются.
+//!         Вывод ограничен 32 символами (LCD1602_DDRAM_TOTAL_CELLS).
 void Lcd1602Driver_PrintCyrillic(const char *pText)
 {
     uint8_t currentCol = 0u;
@@ -901,6 +930,11 @@ void Lcd1602Driver_PrintCyrillic(const char *pText)
 
 //! \brief  Вывод строки в кодировке UTF-8 с поддержкой кириллицы
 //!         в заданную позицию
+//! \param[in] row   - номер строки (0..1)
+//! \param[in] col   - номер столбца (0..15)
+//! \param[in] pText - указатель на строку UTF-8
+//! \note   Если row/col вне допустимого диапазона - функция ничего не делает.
+//!         Строка обрезается по границе строки LCD.
 void Lcd1602Driver_PrintCyrillicAt(uint8_t row, uint8_t col, const char *pText)
 {
     uint8_t currentCol = 0u;
@@ -922,6 +956,42 @@ void Lcd1602Driver_PrintCyrillicAt(uint8_t row, uint8_t col, const char *pText)
     Lcd1602_PrintCyrillicInternal(pText, &currentCol, LCD1602_COLS);
 }
 
+//! \brief  Отрисовка строки на дисплее LCD1602 с опциональным курсором
+//! \param[in] rowIndex          - индекс строки (0 или 1)
+//! \param[in] pText             - текст для вывода (UTF-8)
+//! \param[in] cursorRenderState - флаг необходимости отрисовки курсора
+//! \retval Результат выполнения операции:
+//!         LCD1602_OK    - операция выполнена успешно,
+//!         LCD1602_ERROR_I2C - ошибка при выполнении операции (если pText == NULL)
+//! \note   Строка должна быть в кодировке UTF-8.
+//!         Оставшееся место строки заполняется пробелами.
+Lcd1602Status Lcd1602Driver_RenderLine(uint8_t rowIndex, const char *pText, uint8_t cursorRenderState)
+{
+    if (NULL == pText)
+    {
+        return LCD1602_ERROR_I2C;
+    }
+
+    // Установка курсора в начало строки
+    Lcd1602Driver_SetCursor(rowIndex, 0u);
+
+    // Вывод курсора (или пробела) + отступ
+    Lcd1602Driver_PrintAt(rowIndex, 0u, (cursorRenderState > 0u) ? "> " : "  ");
+
+    // Вывод текста с обрезкой по границе строки
+    uint8_t currentCol = LCD1602_CURSOR_TAB;
+    Lcd1602_PrintCyrillicInternal(pText, &currentCol, LCD1602_COLS);
+
+    // Заполнение оставшегося места пробелами
+    while (currentCol < LCD1602_COLS)
+    {
+        Lcd1602_WriteData(LCD1602_SPACE);
+        currentCol++;
+    }
+
+    return LCD1602_OK;
+}
+
 //! \brief  Очистка экрана и установка курсора в (0, 0)
 void Lcd1602Driver_Clear(void)
 {
@@ -936,6 +1006,9 @@ void Lcd1602Driver_Clear(void)
 }
 
 //! \brief  Установка курсора в заданную позицию
+//! \param[in] row - номер строки (0..1)
+//! \param[in] col - номер столбца (0..15)
+//! \note   Если row/col вне допустимого диапазона - функция ничего не делает.
 void Lcd1602Driver_SetCursor(uint8_t row, uint8_t col)
 {
     uint8_t address = 0u;
@@ -1024,6 +1097,12 @@ void Lcd1602Driver_BacklightOff(void)
 }
 
 //! \brief  Загрузка кастомного символа в слот CGRAM
+//! \param[in] slot    - номер слота (0..7)
+//! \param[in] pBitmap - указатель на битмап 5x8 (8 байт, младшие 5 бит значимы)
+//! \warning Если LCD1602_LANGUAGE_CYRILLIC == 1, слоты 0..7 заняты
+//!          кириллицей (И, Л, Д, П, У, Я, Ы, Ь). Перезапись через
+//!          LoadCustomChar сломает вывод кириллицы.
+//! \note   Если slot > 7 - функция ничего не делает.
 void Lcd1602Driver_LoadCustomChar(uint8_t slot, const uint8_t *pBitmap)
 {
     Lcd1602Status status = LCD1602_OK;
@@ -1057,6 +1136,8 @@ void Lcd1602Driver_LoadCustomChar(uint8_t slot, const uint8_t *pBitmap)
 }
 
 //! \brief  Вывод кастомного символа из слота CGRAM
+//! \param[in] slot - номер слота (0..7)
+//! \note   Если slot > 7 - функция ничего не делает.
 void Lcd1602Driver_PutCustomChar(uint8_t slot)
 {
     if (lcd1602IsInitialized == 0u)

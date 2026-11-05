@@ -1,3 +1,4 @@
+#include "AppTask.h"
 #include "ButtonsProcessing.h"
 #include "BuzzersControl.h"
 #include "CommonFreeRTOS.h"
@@ -64,8 +65,17 @@ BaseType_t CommonFreeRTOS_CreateTasks(void)
 //        return pdFALSE;
 //    }
 
-    // Создание задачи тестирования SyncPeriphery
-    tasksCreationStatus = SyncPeripheryControl_CreateTask();
+    // TODO: Временно отключено
+//    // Создание задачи тестирования SyncPeriphery
+//    tasksCreationStatus = SyncPeripheryControl_CreateTask();
+//
+//    if (pdPASS != tasksCreationStatus)
+//    {
+//        return pdFALSE;
+//    }
+
+    // Создание задачи работы приложения
+    tasksCreationStatus = AppTask_CreateTask();
 
     if (pdPASS != tasksCreationStatus)
     {

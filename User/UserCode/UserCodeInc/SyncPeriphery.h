@@ -104,6 +104,13 @@ typedef struct
     uint16_t totalMs;       //!< Полная длительность вспышки, мс
 } SyncPeripheryFlash;
 
+//! \brief Статус эффекта светодиодов
+typedef enum
+{
+    EFFECT_OFF = 0,         //!< Эффекты выключены
+    EFFECT_ON               //!< Эффекты включены
+} EffectStatus;
+
 //! \brief Инициализация модуля SyncPeriphery
 //! \note Идемпотентна. После инициализации нет активных вспышек.
 //! \note Перед вызовом SyncPeriphery_Init() должны быть вызваны:
@@ -121,10 +128,11 @@ void SyncPeriphery_Init(void);
 void SyncPeriphery_Update(void);
 
 //! \brief Отклик «клик» (кнопка нажата)
+//! \param[in] ledEffectStatus - статус включения световых эффектов
 //! \note Звук: BuzzersDriver_PlayTone(BUZZER_SMALL, 2000 Гц, 30 мс).
 //!       Устанавливает громкость маленького зуммера в SYNC_PERIPHERY_CLICK_VOLUME_PERCENT.
 //!       Свет: вспышка всех LED белым (200 мс).
-void SyncPeriphery_Click(void);
+void SyncPeriphery_Click(uint8_t ledEffectStatus);
 
 //! \brief Отклик «нота»
 //! \param[in] buzzer Идентификатор зуммера
