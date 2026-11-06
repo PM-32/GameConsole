@@ -1,12 +1,14 @@
 #include "AppTask.h"
 #include "ButtonsDriver.h"
+#include "GameSelection.h"
 #include "LedsDriver.h"
 #include "LedsEffects.h"
 #include "MainMenu.h"
 #include "Records.h"
+#include "SettingsMenu.h"
 #include "SyncPeriphery.h"
 
-#define BASE_LEDS_BRIGHTNESS    4                               //!< Базовая яркость светодиодов, %
+#define BASE_LEDS_BRIGHTNESS    3                               //!< Базовая яркость светодиодов, %
 
 #define APP_TASK_PRIORITY       (tskIDLE_PRIORITY + 2u)         //!< Приоритет задачи работы приложения
 #define APP_TASK_STACK_SIZE     512u                            //!< Стек для задачи работы приложения
@@ -18,11 +20,11 @@ static uint8_t previousActivity = 0u;                           //!< Флаг п
 //static AppState previousGameState = APP_STATE_GAME_SELECT;
 
 //! \brief Смена экрана
-//! \param[in] pNewScreen - указатель на структуру
-//!                         с новым состоянием приложения
-static void SwitchScreen(const AppScreen *pNewScreen)
+//! \param[in] pNewScreen - указатель на структуру с новым состоянием приложения
+//! \param[in] previousState - состояние приложения, из которого выполняется переход
+static void SwitchScreen(const AppScreen *pNewScreen, AppState previousState)
 {
-    // Вызов фукнции DeInit старого экрана
+    // Вызов функции DeInit старого экрана
     if ((NULL != currentScreen) &&
         (NULL != currentScreen->DeInit))
     {
@@ -36,7 +38,7 @@ static void SwitchScreen(const AppScreen *pNewScreen)
     if ((NULL != currentScreen) &&
         (NULL != currentScreen->Init))
     {
-        currentScreen->Init();
+        currentScreen->Init(previousState);
     }
 }
 
@@ -56,9 +58,13 @@ static void ChangeState(AppState newAppState)
         return;
     }
 
+    // Сохранение текущего состояния приложения
+    // для передачи в новое состояние приложения
+    AppState previousState = currentState;
+
     currentState = newAppState;
 
-    SwitchScreen(pNewAppScreen);
+    SwitchScreen(pNewAppScreen, previousState);
 }
 
 //! \brief Задача приложения
@@ -213,15 +219,25 @@ static void AppTask_Task(void *pvParameters)
 //    }
 //}
 
+//! \brief Инициализация состояний работы приложения
+static void ScreenTableInit(void)
+{
+    screenTable[APP_STATE_MENU]        = MainMenu_GetMenuStructPointer();               //!< Главное меню
+    screenTable[APP_STATE_RECORDS]     = Records_GetRecordsStructPointer();             //!< Меню рекордов
+    screenTable[APP_STATE_GAME_SELECT] = GameSelection_GetGameSelectionStructPointer(); //!< Меню выбора игр
+    screenTable[APP_STATE_SETTINGS]    = SettingsMenu_GetSettingsMenuStructPointer();   //!< Меню параметров
+}
+
 //! \brief Создание задачи работы приложения
 //! \retval Статус создания задачи работы приложения:
 //!         pdPASS - задача успешно создана,
 //!         pdFALSE - ошибка создания задачи
 BaseType_t AppTask_CreateTask(void)
 {
-    screenTable[APP_STATE_MENU] = MainMenu_GetMenuStructPointer();
-    screenTable[APP_STATE_RECORDS] = Records_GetRecordsStructPointer();
+    // Инициализация состояний работы приложения
+    ScreenTableInit();
 
+    // Установка базовой яркости светодиодов
     LedsDriver_SetBrightness(BASE_LEDS_BRIGHTNESS);
 
     BaseType_t result = xTaskCreate(AppTask_Task, "AppTask",

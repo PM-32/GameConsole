@@ -14,7 +14,7 @@ typedef enum
     MAIN_MENU_ITEM_PARAMETERS,      //!< Параметры (настройки)
     MAIN_MENU_ITEM_RECORDS,         //!< Рекорды игр
     MAIN_MENU_ITEMS_QUANTITY        //!< Количество пунктов главного меню
-} MainMenuItem;
+} MainMenuItems;
 
 //! \brief Названия пукнтов основного меню
 static const char *mainMenuItemNames[MAIN_MENU_ITEMS_QUANTITY] =
@@ -28,9 +28,17 @@ static uint8_t isNeedDisplayRendering = 0;  //!< Флаг необходимос
 static int8_t selectedItemIndex = 0;        //!< Индекс выбранного пункта главного меню
 
 //! \brief Инициализация главного меню
-static void MenuInit(void)
+//! \param[in] previousState - предыдущее состояние приложения
+static void MenuInit(AppState previousState)
 {
     isNeedDisplayRendering = 1;
+
+    // Если предыдущее состояние
+    // приложения - загрузка приложения
+    if (APP_STATE_BOOT == previousState)
+    {
+        selectedItemIndex = 0;
+    }
 
     // Настройка параметров светового эффекта
     LedsEffectsParams ledsEffectsParams = { 0 };
@@ -123,7 +131,7 @@ static AppState MenuButtonsProcessing(Buttons button, ButtonsDriverEvent event)
 
             SyncPeriphery_Click(EFFECT_OFF);
 
-            switch ((MainMenuItem)selectedItemIndex)
+            switch ((MainMenuItems)selectedItemIndex)
             {
                 // Старт (выбор игры)
                 case MAIN_MENU_ITEM_START:
@@ -175,7 +183,7 @@ static void RenderMenu(void)
 }
 
 //! \brief Структура из указателей на функции для работы с меню
-const AppScreen MainMenuScreen =
+const AppScreen mainMenuScreen =
 {
     .Init = MenuInit,                   //!< Инициализация меню
     .Update = MenuUpdate,               //!< Обновление меню
@@ -189,5 +197,5 @@ const AppScreen MainMenuScreen =
 //! \return Адрес структуры указателей на функции для работы с меню
 const AppScreen * MainMenu_GetMenuStructPointer(void)
 {
-    return &MainMenuScreen;
+    return &mainMenuScreen;
 }

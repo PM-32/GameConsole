@@ -17,7 +17,7 @@ typedef enum
     RECORDS_ITEM_MEMORY,        //!< Рекорд игры "Память"
     RECORDS_ITEM_EXIT,          //!< Выход
     RECORDS_ITEMS_QUANTITY      //!< Количество пунктов меню рекордов
-} RecordsItem;
+} RecordsItems;
 
 static const char *recordsItemsNames[RECORDS_ITEMS_QUANTITY] =
 {
@@ -33,8 +33,11 @@ static uint8_t isNeedDisplayRendering = 0;  //!< Флаг необходимос
 static int8_t selectedItemIndex = 0;        //!< Индекс выбранного пункта главного меню
 
 //! \brief Инициализация меню рекордов
-static void RecordsMenuInit(void)
+//! \param[in] previousState - предыдущее состояние приложения
+static void RecordsMenuInit(AppState previousState)
 {
+    (void)previousState;
+
     isNeedDisplayRendering = 1;
     selectedItemIndex = 0;
 
@@ -79,6 +82,9 @@ static void RecordsMenuDeInit(void)
 }
 
 //! \brief Обработка нажатий на кнопки в меню рекордов
+//! \param[in] button - текущая кнопка
+//! \param[in] event - состояние кнопки
+//! \return Состояние приложения
 static AppState RecordsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent event)
 {
     // Следующее состояние приложения
@@ -133,7 +139,7 @@ static AppState RecordsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent 
 
             SyncPeriphery_Click(EFFECT_OFF);
 
-            switch ((RecordsItem)selectedItemIndex)
+            switch ((RecordsItems)selectedItemIndex)
             {
                 case RECORDS_ITEM_EXIT:
                 {
@@ -172,7 +178,7 @@ static AppState RecordsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent 
 }
 
 //! \brief Структура из указателей на функции для работы с меню
-const AppScreen RecordsMenuScreen =
+const AppScreen recordsMenuScreen =
 {
     .Init = RecordsMenuInit,                    //!< Инициализация меню рекордов
     .Update = RecordsMenuUpdate,                //!< Обновление меню рекордов
@@ -186,5 +192,5 @@ const AppScreen RecordsMenuScreen =
 //! \return Адрес структуры указателей на функции для работы с рекордами
 const AppScreen * Records_GetRecordsStructPointer(void)
 {
-    return &RecordsMenuScreen;
+    return &recordsMenuScreen;
 }

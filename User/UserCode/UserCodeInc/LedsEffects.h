@@ -14,7 +14,7 @@ extern "C"
 #define LEDS_EFFECTS_MAX_DURATION_MS                10000u  //!< Максимальная длительность эффекта, мс
 #define LEDS_EFFECTS_STACK_SIZE                     3u      //!< Размер стека вытесненных эффектов
 
-#define LEDS_EFFECTS_DEFAULT_RAINBOW_PERIOD_MS      3000u   //!< Период радуги по умолчанию, мс
+#define LEDS_EFFECTS_DEFAULT_RAINBOW_PERIOD_MS      1500u   //!< Период радуги по умолчанию, мс
 #define LEDS_EFFECTS_DEFAULT_BLINK_PERIOD_MS        500u    //!< Период мигания по умолчанию, мс
 #define LEDS_EFFECTS_DEFAULT_PULSE_PERIOD_MS        1000u   //!< Период пульсации по умолчанию, мс
 #define LEDS_EFFECTS_DEFAULT_KNIGHT_RIDER_PERIOD_MS 1000u   //!< Период бегущего огонька по умолчанию, мс
