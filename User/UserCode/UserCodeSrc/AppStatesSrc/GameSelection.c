@@ -5,6 +5,7 @@
 #include "Lcd1602Driver.h"
 #include "LedsEffects.h"
 #include "MenuWidget.h"
+#include "Navigator.h"
 #include "SyncPeriphery.h"
 
 //! \brief Пункты меню выбора игр
@@ -33,7 +34,6 @@ static const char *gameSelectionItemNames[GAME_SELECTION_ITEMS_QUANTITY] =
 };
 
 static uint8_t isNeedDisplayRendering = 0;  //!< Флаг необходимости отрисовки дисплея
-static int8_t selectedItemIndex = 0;        //!< Индекс выбранного пункта меню выбора игр
 
 //! \brief Инициализация меню выбора игр
 //! \param[in] previousState - предыдущее состояние приложения
@@ -45,7 +45,7 @@ static void GameSelectionInit(AppState previousState)
     // приложения - главное меню
     if (APP_STATE_MENU == previousState)
     {
-        selectedItemIndex = 0;
+        Navigator_Init(GAME_SELECTION_ITEMS_QUANTITY);
     }
 
     // Настройка параметров светового эффекта
@@ -77,6 +77,9 @@ static AppState GameSelectionUpdate(uint32_t deltaMs)
 //! \brief Отрисовка меню выбора игр
 static void RenderGameSelection(void)
 {
+    // Получение индекса выбранного пункта меню
+    int8_t selectedItemIndex = Navigator_GetSelectedIndex();
+
     isNeedDisplayRendering = MenuWidget_RenderList(isNeedDisplayRendering, selectedItemIndex,
                                                    GAME_SELECTION_ITEMS_QUANTITY, gameSelectionItemNames);
 }
@@ -108,12 +111,7 @@ static AppState GameSelectionButtonsProcessing(Buttons button, ButtonsDriverEven
         {
             // Переключение на предыдущий пункт меню
 
-            selectedItemIndex--;
-
-            if (selectedItemIndex < 0)
-            {
-                selectedItemIndex = GAME_SELECTION_ITEMS_QUANTITY - 1;
-            }
+            Navigator_Up();
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -126,12 +124,7 @@ static AppState GameSelectionButtonsProcessing(Buttons button, ButtonsDriverEven
         {
             // Переключение на следующий пункт меню
 
-            selectedItemIndex++;
-
-            if (selectedItemIndex >= GAME_SELECTION_ITEMS_QUANTITY)
-            {
-                selectedItemIndex = 0;
-            }
+            Navigator_Down();
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -145,6 +138,9 @@ static AppState GameSelectionButtonsProcessing(Buttons button, ButtonsDriverEven
             // Выбор пункта (переход в следующее меню)
 
             SyncPeriphery_Click(EFFECT_OFF);
+
+            // Получение индекса выбранного пункта меню
+            int8_t selectedItemIndex = Navigator_GetSelectedIndex();
 
             switch ((GameSelectionItems)selectedItemIndex)
             {

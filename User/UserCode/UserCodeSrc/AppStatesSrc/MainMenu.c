@@ -5,6 +5,7 @@
 #include "LedsEffects.h"
 #include "MainMenu.h"
 #include "MenuWidget.h"
+#include "Navigator.h"
 #include "SyncPeriphery.h"
 
 //! \brief Пункты главного меню
@@ -16,7 +17,7 @@ typedef enum
     MAIN_MENU_ITEMS_QUANTITY        //!< Количество пунктов главного меню
 } MainMenuItems;
 
-//! \brief Названия пукнтов основного меню
+//! \brief Названия пунктов основного меню
 static const char *mainMenuItemNames[MAIN_MENU_ITEMS_QUANTITY] =
 {
     "СТАРТ",
@@ -25,7 +26,6 @@ static const char *mainMenuItemNames[MAIN_MENU_ITEMS_QUANTITY] =
 };
 
 static uint8_t isNeedDisplayRendering = 0;  //!< Флаг необходимости отрисовки дисплея
-static int8_t selectedItemIndex = 0;        //!< Индекс выбранного пункта главного меню
 
 //! \brief Инициализация главного меню
 //! \param[in] previousState - предыдущее состояние приложения
@@ -33,12 +33,12 @@ static void MenuInit(AppState previousState)
 {
     isNeedDisplayRendering = 1;
 
-    // Если предыдущее состояние
-    // приложения - загрузка приложения
-    if (APP_STATE_BOOT == previousState)
-    {
-        selectedItemIndex = 0;
-    }
+    // TODO: включить, когда будет написан экран загрузки
+//    if (APP_STATE_BOOT == previousState)
+//    {
+        // Инициализация навигатора под меню
+        Navigator_Init(MAIN_MENU_ITEMS_QUANTITY);
+//    }
 
     // Настройка параметров светового эффекта
     LedsEffectsParams ledsEffectsParams = { 0 };
@@ -56,13 +56,6 @@ static void MenuInit(AppState previousState)
     Lcd1602Driver_Clear();
 }
 
-//! \brief Сброс главного меню
-static void MenuDeInit(void)
-{
-    // Остановка световых эффектов
-    LedsEffects_Stop();
-}
-
 //! \brief Обновление меню
 //! \param[in] deltaMs - период обновления
 //! \return Состояние приложения
@@ -71,6 +64,23 @@ static AppState MenuUpdate(uint32_t deltaMs)
     (void)deltaMs;
 
     return APP_STATE_MENU;
+}
+
+//! \brief Отрисовка текущего состояния меню на дисплее
+static void RenderMenu(void)
+{
+    // Получение индекса выбранного пункта меню
+    int8_t selectedItemIndex = Navigator_GetSelectedIndex();
+
+    isNeedDisplayRendering = MenuWidget_RenderList(isNeedDisplayRendering, selectedItemIndex,
+                                                   MAIN_MENU_ITEMS_QUANTITY, mainMenuItemNames);
+}
+
+//! \brief Сброс главного меню
+static void MenuDeInit(void)
+{
+    // Остановка световых эффектов
+    LedsEffects_Stop();
 }
 
 //! \brief Обработка нажатий на кнопку в главном меню
@@ -93,12 +103,7 @@ static AppState MenuButtonsProcessing(Buttons button, ButtonsDriverEvent event)
         {
             // Переключение на предыдущий пункт меню
 
-            selectedItemIndex--;
-
-            if (selectedItemIndex < 0)
-            {
-                selectedItemIndex = MAIN_MENU_ITEMS_QUANTITY - 1;
-            }
+            Navigator_Up();
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -111,12 +116,7 @@ static AppState MenuButtonsProcessing(Buttons button, ButtonsDriverEvent event)
         {
             // Переключение на следующий пункт меню
 
-            selectedItemIndex++;
-
-            if (selectedItemIndex >= MAIN_MENU_ITEMS_QUANTITY)
-            {
-                selectedItemIndex = 0;
-            }
+            Navigator_Down();
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -130,6 +130,9 @@ static AppState MenuButtonsProcessing(Buttons button, ButtonsDriverEvent event)
             // Выбор пункта (переход в следующее меню)
 
             SyncPeriphery_Click(EFFECT_OFF);
+
+            // Получение индекса выбранного пункта меню
+            int8_t selectedItemIndex = Navigator_GetSelectedIndex();
 
             switch ((MainMenuItems)selectedItemIndex)
             {
@@ -173,13 +176,6 @@ static AppState MenuButtonsProcessing(Buttons button, ButtonsDriverEvent event)
     }
 
     return nextState;
-}
-
-//! \brief Отрисовка текущего состояния меню на дисплее
-static void RenderMenu(void)
-{
-    isNeedDisplayRendering = MenuWidget_RenderList(isNeedDisplayRendering, selectedItemIndex,
-                                                   MAIN_MENU_ITEMS_QUANTITY, mainMenuItemNames);
 }
 
 //! \brief Структура из указателей на функции для работы с меню

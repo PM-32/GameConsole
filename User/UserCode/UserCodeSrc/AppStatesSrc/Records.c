@@ -4,6 +4,7 @@
 #include "Lcd1602Driver.h"
 #include "LedsEffects.h"
 #include "MenuWidget.h"
+#include "Navigator.h"
 #include "Records.h"
 #include "SyncPeriphery.h"
 
@@ -19,6 +20,7 @@ typedef enum
     RECORDS_ITEMS_QUANTITY      //!< Количество пунктов меню рекордов
 } RecordsItems;
 
+//! \brief Названия пунктов меню рекордов
 static const char *recordsItemsNames[RECORDS_ITEMS_QUANTITY] =
 {
     "ПОВТОР:",
@@ -30,7 +32,6 @@ static const char *recordsItemsNames[RECORDS_ITEMS_QUANTITY] =
 };
 
 static uint8_t isNeedDisplayRendering = 0;  //!< Флаг необходимости отрисовки дисплея
-static int8_t selectedItemIndex = 0;        //!< Индекс выбранного пункта главного меню
 
 //! \brief Инициализация меню рекордов
 //! \param[in] previousState - предыдущее состояние приложения
@@ -39,7 +40,8 @@ static void RecordsMenuInit(AppState previousState)
     (void)previousState;
 
     isNeedDisplayRendering = 1;
-    selectedItemIndex = 0;
+
+    Navigator_Init(RECORDS_ITEMS_QUANTITY);
 
     // Настройка параметров светового эффекта
     LedsEffectsParams ledsEffectsParams = { 0 };
@@ -70,6 +72,9 @@ static AppState RecordsMenuUpdate(uint32_t deltaMs)
 //! \brief Отрисовка меню рекордов
 static void RenderRecordsMenu(void)
 {
+    // Получение индекса выбранного пункта меню
+    int8_t selectedItemIndex = Navigator_GetSelectedIndex();
+
     isNeedDisplayRendering = MenuWidget_RenderList(isNeedDisplayRendering, selectedItemIndex,
                                                    RECORDS_ITEMS_QUANTITY, recordsItemsNames);
 }
@@ -101,12 +106,7 @@ static AppState RecordsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent 
         {
             // Переключение на предыдущий пункт меню
 
-            selectedItemIndex--;
-
-            if (selectedItemIndex < 0)
-            {
-                selectedItemIndex = RECORDS_ITEMS_QUANTITY - 1;
-            }
+            Navigator_Up();
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -119,12 +119,7 @@ static AppState RecordsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent 
         {
             // Переключение на следующий пункт меню
 
-            selectedItemIndex++;
-
-            if (selectedItemIndex >= RECORDS_ITEMS_QUANTITY)
-            {
-                selectedItemIndex = 0;
-            }
+            Navigator_Down();
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -138,6 +133,9 @@ static AppState RecordsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent 
             // Выбор пункта (переход в следующее меню)
 
             SyncPeriphery_Click(EFFECT_OFF);
+
+            // Получение индекса выбранного пункта меню
+            int8_t selectedItemIndex = Navigator_GetSelectedIndex();
 
             switch ((RecordsItems)selectedItemIndex)
             {

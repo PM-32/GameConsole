@@ -4,6 +4,7 @@
 #include "Lcd1602Driver.h"
 #include "LedsEffects.h"
 #include "MenuWidget.h"
+#include "Navigator.h"
 #include "SettingsMenu.h"
 #include "SyncPeriphery.h"
 
@@ -18,6 +19,7 @@ typedef enum
     SETTINGS_MENU_ITEMS_QUANTITY        //!< Количество пунктов меню параметров
 } SettingsMenuItems;
 
+//! \brief Названия пунктов меню параметров
 static const char *settingsMenuItemNames[SETTINGS_MENU_ITEMS_QUANTITY] =
 {
     "КЛИК",
@@ -28,7 +30,6 @@ static const char *settingsMenuItemNames[SETTINGS_MENU_ITEMS_QUANTITY] =
 };
 
 static uint8_t isNeedDisplayRendering = 0;  //!< Флаг необходимости отрисовки дисплея
-static int8_t selectedItemIndex = 0;        //!< Индекс выбранного пункта меню параметров
 
 //! \brief Инициализация меню параметров
 //! \param[in] previousState - предыдущее состояние приложения
@@ -40,7 +41,7 @@ static void SettingsMenuInit(AppState previousState)
     // приложения - главное меню
     if (APP_STATE_MENU == previousState)
     {
-        selectedItemIndex = 0;
+        Navigator_Init(SETTINGS_MENU_ITEMS_QUANTITY);
     }
 
     // Настройка параметров светового эффекта
@@ -72,6 +73,9 @@ static AppState SettingsMenuUpdate(uint32_t deltaMs)
 //! \brief Отрисовка меню параметров
 static void RenderSettingsMenu(void)
 {
+    // Получение индекса выбранного пункта меню
+    int8_t selectedItemIndex = Navigator_GetSelectedIndex();
+
     isNeedDisplayRendering = MenuWidget_RenderList(isNeedDisplayRendering, selectedItemIndex,
                                                    SETTINGS_MENU_ITEMS_QUANTITY, settingsMenuItemNames);
 }
@@ -103,12 +107,7 @@ static AppState SettingsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent
         {
             // Переключение на предыдущий пункт меню
 
-            selectedItemIndex--;
-
-            if (selectedItemIndex < 0)
-            {
-                selectedItemIndex = SETTINGS_MENU_ITEMS_QUANTITY - 1;
-            }
+            Navigator_Up();
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -121,12 +120,7 @@ static AppState SettingsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent
         {
             // Переключение на следующий пункт меню
 
-            selectedItemIndex++;
-
-            if (selectedItemIndex >= SETTINGS_MENU_ITEMS_QUANTITY)
-            {
-                selectedItemIndex = 0;
-            }
+            Navigator_Down();
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -140,6 +134,9 @@ static AppState SettingsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent
             // Выбор пункта (переход в следующее меню)
 
             SyncPeriphery_Click(EFFECT_OFF);
+
+            // Получение индекса выбранного пункта меню
+            int8_t selectedItemIndex = Navigator_GetSelectedIndex();
 
             switch ((SettingsMenuItems)selectedItemIndex)
             {
