@@ -2,7 +2,7 @@
 
 #include "ButtonsDriver.h"
 #include "Lcd1602Driver.h"
-#include "LedsEffects.h"
+#include "LedsMenuSettings.h"
 #include "MenuWidget.h"
 #include "Navigator.h"
 #include "SettingsMenu.h"
@@ -12,8 +12,9 @@
 typedef enum
 {
     SETTINGS_MENU_ITEM_CLICK = 0,       //!< Управление звуковым эффектом при нажатии на кнопки в меню
-    SETTINGS_MENU_ITEM_BACKLIGHT,       //!< Управление эффектом "Радуга" в меню
+    SETTINGS_MENU_ITEM_BACKLIGHT,       //!< Управление световыми эффектами в меню
     SETTINGS_MENU_ITEM_BRIGHTNESS,      //!< Яркость светодиодов
+    SETTINGS_MENU_ITEM_DIFFICULTY,      //!< Сложность игр (постоянная / динамическая)
     SETTINGS_MENU_ITEM_RECORDS_RESET,   //!< Сброс рекордов
     SETTINGS_MENU_ITEM_EXIT,            //!< Выход
     SETTINGS_MENU_ITEMS_QUANTITY        //!< Количество пунктов меню параметров
@@ -25,6 +26,7 @@ static const char *settingsMenuItemNames[SETTINGS_MENU_ITEMS_QUANTITY] =
     "КЛИК",
     "ПОДСВЕТКА",
     "ЯРКОСТЬ",
+    "ТРУДНОСТЬ",
     "РЕСЕТ РЕКОРДОВ",
     "ВЫХОД"
 };
@@ -38,24 +40,19 @@ static void SettingsMenuInit(AppState previousState)
     isNeedDisplayRendering = 1;
 
     // Если предыдущее состояние
-    // приложения - главное меню
-    if (APP_STATE_MENU == previousState)
+    // приложения - главное меню или настройка звука
+    if ((APP_STATE_MENU == previousState) ||
+        (APP_STATE_SETTING_CLICK == previousState))
     {
-        Navigator_Init(SETTINGS_MENU_ITEMS_QUANTITY);
+        Navigator_Init(NAVIGATOR_SETTINGS, SETTINGS_MENU_ITEMS_QUANTITY);
     }
 
-    // Настройка параметров светового эффекта
-    LedsEffectsParams ledsEffectsParams = { 0 };
+    MenuState menuState = AppTaskCommon_IsMenuState(previousState);
 
-    ledsEffectsParams.type       = LEDS_EFFECTS_RAINBOW;
-    ledsEffectsParams.priority   = LEDS_EFFECTS_PRIORITY_LOW;
-    ledsEffectsParams.colorMode  = LEDS_EFFECTS_COLOR_SOLID;
-    ledsEffectsParams.durationMs = 0u;
-    ledsEffectsParams.periodMs   = LEDS_EFFECTS_DEFAULT_RAINBOW_PERIOD_MS;
-    ledsEffectsParams.count      = 0u;
-
-    // Запуск световых эффектов
-    LedsEffects_Start(&ledsEffectsParams);
+    if (NOT_MENU_STATE == menuState)
+    {
+        LedsMenuSettings_LedsEffectInMenuInit();
+    }
 
     Lcd1602Driver_Clear();
 }
@@ -74,7 +71,7 @@ static AppState SettingsMenuUpdate(uint32_t deltaMs)
 static void RenderSettingsMenu(void)
 {
     // Получение индекса выбранного пункта меню
-    int8_t selectedItemIndex = Navigator_GetSelectedIndex();
+    int8_t selectedItemIndex = Navigator_GetSelectedIndex(NAVIGATOR_SETTINGS);
 
     isNeedDisplayRendering = MenuWidget_RenderList(isNeedDisplayRendering, selectedItemIndex,
                                                    SETTINGS_MENU_ITEMS_QUANTITY, settingsMenuItemNames);
@@ -83,8 +80,7 @@ static void RenderSettingsMenu(void)
 //! \brief Сброс меню параметров
 static void SettingsMenuDeInit(void)
 {
-    // Остановка световых эффектов
-    LedsEffects_Stop();
+    // Пусто. Управлением LedsEffects занимается AppTask.
 }
 
 //! \brief Обработка нажатий на кнопки в меню параметров
@@ -107,7 +103,7 @@ static AppState SettingsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent
         {
             // Переключение на предыдущий пункт меню
 
-            Navigator_Up();
+            Navigator_Up(NAVIGATOR_SETTINGS);
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -120,7 +116,7 @@ static AppState SettingsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent
         {
             // Переключение на следующий пункт меню
 
-            Navigator_Down();
+            Navigator_Down(NAVIGATOR_SETTINGS);
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -136,10 +132,17 @@ static AppState SettingsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent
             SyncPeriphery_Click(EFFECT_OFF);
 
             // Получение индекса выбранного пункта меню
-            int8_t selectedItemIndex = Navigator_GetSelectedIndex();
+            int8_t selectedItemIndex = Navigator_GetSelectedIndex(NAVIGATOR_SETTINGS);
 
             switch ((SettingsMenuItems)selectedItemIndex)
             {
+                case SETTINGS_MENU_ITEM_CLICK:
+                {
+                    nextState = APP_STATE_SETTING_CLICK;
+
+                    break;
+                }
+
                 case SETTINGS_MENU_ITEM_EXIT:
                 {
                     nextState = APP_STATE_MENU;

@@ -1,59 +1,82 @@
 #include "Navigator.h"
 
-static int8_t  currentItemIndex = 0;    //!< Индекс текущего выбранного пункта меню
-static uint8_t totalItems = 0;          //!< Общее количество пунктов меню
+//! \brief Контекст одного навигатора
+typedef struct
+{
+    int8_t  currentIndex;   //!< Текущий выбранный индекс
+    uint8_t totalItems;     //!< Общее количество пунктов
+} NavigatorContext;
 
-//! \brief Инициализация навигатора
+//! Массив контекстов для всех навигаторов
+static NavigatorContext navigators[NAVIGATOR_COUNT] = { 0 };
+
+//! \brief Инициализация конкретного навигатора
+//! \param[in] id - идентификатор навигатора
 //! \param[in] itemsQuantity - количество пунктов в меню
-void Navigator_Init(uint8_t itemsQuantity)
+void Navigator_Init(NavigatorId id, uint8_t itemsQuantity)
 {
-    totalItems = itemsQuantity;
-
-    currentItemIndex = 0;
-}
-
-//! \brief Перемещение вверх по пунктам меню
-void Navigator_Up(void)
-{
-    if (0 == totalItems)
+    if (id >= NAVIGATOR_COUNT)
     {
         return;
     }
 
-    currentItemIndex--;
-
-    if (currentItemIndex < 0)
-    {
-        currentItemIndex = totalItems - 1;
-    }
+    navigators[id].currentIndex = 0;
+    navigators[id].totalItems   = itemsQuantity;
 }
 
-//! \brief Перемещение вниз по пунктам меню
-void Navigator_Down(void)
+//! \brief Перемещение вверх (с зацикливанием)
+//! \param[in] id - идентификатор навигатора
+void Navigator_Up(NavigatorId id)
 {
-    if (0 == totalItems)
+    if (id >= NAVIGATOR_COUNT)
     {
         return;
     }
 
-    currentItemIndex++;
-
-    if (currentItemIndex >= totalItems)
+    if (navigators[id].totalItems == 0u)
     {
-        currentItemIndex = 0;
+        return;
+    }
+
+    navigators[id].currentIndex--;
+
+    if (navigators[id].currentIndex < 0)
+    {
+        navigators[id].currentIndex = navigators[id].totalItems - 1;
+    }
+}
+
+//! \brief Перемещение вниз (с зацикливанием)
+//! \param[in] id - идентификатор навигатора
+void Navigator_Down(NavigatorId id)
+{
+    if (id >= NAVIGATOR_COUNT)
+    {
+        return;
+    }
+
+    if (navigators[id].totalItems == 0u)
+    {
+        return;
+    }
+
+    navigators[id].currentIndex++;
+
+    if (navigators[id].currentIndex >= navigators[id].totalItems)
+    {
+        navigators[id].currentIndex = 0;
     }
 }
 
 //! \brief Получение текущего индекса выбранного пункта
-//! \return Индекс выбранного пункта меню
-int8_t Navigator_GetSelectedIndex(void)
+//! \param[in] id - идентификатор навигатора
+//! \return Индекс (0 .. itemsQuantity - 1)
+int8_t Navigator_GetSelectedIndex(NavigatorId id)
 {
-    return currentItemIndex;
-}
+    if (id >= NAVIGATOR_COUNT)
+    {
+        return 0;
+    }
 
-//! \brief Получение количества пунктов меню
-//! \return Количество пунктов меню
-uint8_t Navigator_GetItemsQuantity(void)
-{
-    return totalItems;
+    return navigators[id].currentIndex;
 }

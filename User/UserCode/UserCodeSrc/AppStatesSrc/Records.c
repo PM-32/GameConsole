@@ -2,7 +2,7 @@
 
 #include "ButtonsDriver.h"
 #include "Lcd1602Driver.h"
-#include "LedsEffects.h"
+#include "LedsMenuSettings.h"
 #include "MenuWidget.h"
 #include "Navigator.h"
 #include "Records.h"
@@ -37,24 +37,16 @@ static uint8_t isNeedDisplayRendering = 0;  //!< Флаг необходимос
 //! \param[in] previousState - предыдущее состояние приложения
 static void RecordsMenuInit(AppState previousState)
 {
-    (void)previousState;
-
     isNeedDisplayRendering = 1;
 
-    Navigator_Init(RECORDS_ITEMS_QUANTITY);
+    Navigator_Init(NAVIGATOR_RECORDS, RECORDS_ITEMS_QUANTITY);
 
-    // Настройка параметров светового эффекта
-    LedsEffectsParams ledsEffectsParams = { 0 };
+    MenuState menuState = AppTaskCommon_IsMenuState(previousState);
 
-    ledsEffectsParams.type       = LEDS_EFFECTS_RAINBOW;
-    ledsEffectsParams.priority   = LEDS_EFFECTS_PRIORITY_LOW;
-    ledsEffectsParams.colorMode  = LEDS_EFFECTS_COLOR_SOLID;
-    ledsEffectsParams.durationMs = 0u;
-    ledsEffectsParams.periodMs   = LEDS_EFFECTS_DEFAULT_RAINBOW_PERIOD_MS;
-    ledsEffectsParams.count      = 0u;
-
-    // Запуск световых эффектов
-    LedsEffects_Start(&ledsEffectsParams);
+    if (NOT_MENU_STATE == menuState)
+    {
+        LedsMenuSettings_LedsEffectInMenuInit();
+    }
 
     Lcd1602Driver_Clear();
 }
@@ -73,7 +65,7 @@ static AppState RecordsMenuUpdate(uint32_t deltaMs)
 static void RenderRecordsMenu(void)
 {
     // Получение индекса выбранного пункта меню
-    int8_t selectedItemIndex = Navigator_GetSelectedIndex();
+    int8_t selectedItemIndex = Navigator_GetSelectedIndex(NAVIGATOR_RECORDS);
 
     isNeedDisplayRendering = MenuWidget_RenderList(isNeedDisplayRendering, selectedItemIndex,
                                                    RECORDS_ITEMS_QUANTITY, recordsItemsNames);
@@ -82,8 +74,7 @@ static void RenderRecordsMenu(void)
 //! \brief Сброс меню рекордов
 static void RecordsMenuDeInit(void)
 {
-    // Остановка световых эффектов
-    LedsEffects_Stop();
+    // Пусто. Управлением LedsEffects занимается AppTask.
 }
 
 //! \brief Обработка нажатий на кнопки в меню рекордов
@@ -106,7 +97,7 @@ static AppState RecordsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent 
         {
             // Переключение на предыдущий пункт меню
 
-            Navigator_Up();
+            Navigator_Up(NAVIGATOR_RECORDS);
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -119,7 +110,7 @@ static AppState RecordsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent 
         {
             // Переключение на следующий пункт меню
 
-            Navigator_Down();
+            Navigator_Down(NAVIGATOR_RECORDS);
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -135,7 +126,7 @@ static AppState RecordsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent 
             SyncPeriphery_Click(EFFECT_OFF);
 
             // Получение индекса выбранного пункта меню
-            int8_t selectedItemIndex = Navigator_GetSelectedIndex();
+            int8_t selectedItemIndex = Navigator_GetSelectedIndex(NAVIGATOR_RECORDS);
 
             switch ((RecordsItems)selectedItemIndex)
             {

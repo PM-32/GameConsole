@@ -3,7 +3,7 @@
 #include "ButtonsDriver.h"
 #include "GameSelection.h"
 #include "Lcd1602Driver.h"
-#include "LedsEffects.h"
+#include "LedsMenuSettings.h"
 #include "MenuWidget.h"
 #include "Navigator.h"
 #include "SyncPeriphery.h"
@@ -45,21 +45,15 @@ static void GameSelectionInit(AppState previousState)
     // приложения - главное меню
     if (APP_STATE_MENU == previousState)
     {
-        Navigator_Init(GAME_SELECTION_ITEMS_QUANTITY);
+        Navigator_Init(NAVIGATOR_GAME_SELECT, GAME_SELECTION_ITEMS_QUANTITY);
     }
 
-    // Настройка параметров светового эффекта
-    LedsEffectsParams ledsEffectsParams = { 0 };
+    MenuState menuState = AppTaskCommon_IsMenuState(previousState);
 
-    ledsEffectsParams.type       = LEDS_EFFECTS_RAINBOW;
-    ledsEffectsParams.priority   = LEDS_EFFECTS_PRIORITY_LOW;
-    ledsEffectsParams.colorMode  = LEDS_EFFECTS_COLOR_SOLID;
-    ledsEffectsParams.durationMs = 0u;
-    ledsEffectsParams.periodMs   = LEDS_EFFECTS_DEFAULT_RAINBOW_PERIOD_MS;
-    ledsEffectsParams.count      = 0u;
-
-    // Запуск световых эффектов
-    LedsEffects_Start(&ledsEffectsParams);
+    if (NOT_MENU_STATE == menuState)
+    {
+        LedsMenuSettings_LedsEffectInMenuInit();
+    }
 
     Lcd1602Driver_Clear();
 }
@@ -78,7 +72,7 @@ static AppState GameSelectionUpdate(uint32_t deltaMs)
 static void RenderGameSelection(void)
 {
     // Получение индекса выбранного пункта меню
-    int8_t selectedItemIndex = Navigator_GetSelectedIndex();
+    int8_t selectedItemIndex = Navigator_GetSelectedIndex(NAVIGATOR_GAME_SELECT);
 
     isNeedDisplayRendering = MenuWidget_RenderList(isNeedDisplayRendering, selectedItemIndex,
                                                    GAME_SELECTION_ITEMS_QUANTITY, gameSelectionItemNames);
@@ -87,8 +81,7 @@ static void RenderGameSelection(void)
 //! \brief Сброс меню выбора игр
 static void GameSelectionDeInit(void)
 {
-    // Остановка световых эффектов
-    LedsEffects_Stop();
+    // Пусто. Управлением LedsEffects занимается AppTask.
 }
 
 //! \brief Обработка нажатий на кнопки в меню рекордов
@@ -111,7 +104,7 @@ static AppState GameSelectionButtonsProcessing(Buttons button, ButtonsDriverEven
         {
             // Переключение на предыдущий пункт меню
 
-            Navigator_Up();
+            Navigator_Up(NAVIGATOR_GAME_SELECT);
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -124,7 +117,7 @@ static AppState GameSelectionButtonsProcessing(Buttons button, ButtonsDriverEven
         {
             // Переключение на следующий пункт меню
 
-            Navigator_Down();
+            Navigator_Down(NAVIGATOR_GAME_SELECT);
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -140,7 +133,7 @@ static AppState GameSelectionButtonsProcessing(Buttons button, ButtonsDriverEven
             SyncPeriphery_Click(EFFECT_OFF);
 
             // Получение индекса выбранного пункта меню
-            int8_t selectedItemIndex = Navigator_GetSelectedIndex();
+            int8_t selectedItemIndex = Navigator_GetSelectedIndex(NAVIGATOR_GAME_SELECT);
 
             switch ((GameSelectionItems)selectedItemIndex)
             {

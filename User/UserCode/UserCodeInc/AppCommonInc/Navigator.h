@@ -8,23 +8,35 @@ extern "C"
 
 #include <stdint.h>
 
-//! \brief Инициализация навигатора
+//! \brief Идентификаторы навигаторов для разных меню
+typedef enum
+{
+    NAVIGATOR_MAIN_MENU = 0,    //!< Главное меню
+    NAVIGATOR_GAME_SELECT,      //!< Меню выбора игр
+    NAVIGATOR_SETTINGS,         //!< Меню параметров
+    NAVIGATOR_RECORDS,          //!< Меню рекордов
+    NAVIGATOR_SETTING_CLICK,    //!< Меню настройки клика
+    NAVIGATOR_INFO,             //!< Информация об устройстве
+    NAVIGATOR_COUNT             //!< Количество навигаторов (маркер)
+} NavigatorId;
+
+//! \brief Инициализация конкретного навигатора (сброс на первый пункт)
+//! \param[in] id - идентификатор навигатора
 //! \param[in] itemsQuantity - количество пунктов в меню
-void Navigator_Init(uint8_t itemsQuantity);
+void Navigator_Init(NavigatorId id, uint8_t itemsQuantity);
 
-//! \brief Перемещение вверх по пунктам меню
-void Navigator_Up(void);
+//! \brief Перемещение вверх (с зацикливанием)
+//! \param[in] id - идентификатор навигатора
+void Navigator_Up(NavigatorId id);
 
-//! \brief Перемещение вниз по пунктам меню
-void Navigator_Down(void);
+//! \brief Перемещение вниз (с зацикливанием)
+//! \param[in] id - идентификатор навигатора
+void Navigator_Down(NavigatorId id);
 
 //! \brief Получение текущего индекса выбранного пункта
-//! \return Индекс выбранного пункта меню
-int8_t Navigator_GetSelectedIndex(void);
-
-//! \brief Получение количества пунктов меню
-//! \return Количество пунктов меню
-uint8_t Navigator_GetItemsQuantity(void);
+//! \param[in] id - идентификатор навигатора
+//! \return Индекс (0 .. itemsQuantity - 1)
+int8_t Navigator_GetSelectedIndex(NavigatorId id);
 
 #ifdef __cplusplus
 }

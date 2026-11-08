@@ -1,6 +1,9 @@
+#include "AppSettingClick.h"
 #include "AppTask.h"
+#include "Boot.h"
 #include "ButtonsDriver.h"
 #include "GameSelection.h"
+#include "Info.h"
 #include "LedsDriver.h"
 #include "LedsEffects.h"
 #include "MainMenu.h"
@@ -8,20 +11,19 @@
 #include "SettingsMenu.h"
 #include "SyncPeriphery.h"
 
-#define BASE_LEDS_BRIGHTNESS    3                               //!< Базовая яркость светодиодов, %
+#define BASE_LEDS_BRIGHTNESS    3                                   //!< Базовая яркость светодиодов, %
 
-#define APP_TASK_PRIORITY       (tskIDLE_PRIORITY + 2u)         //!< Приоритет задачи работы приложения
-#define APP_TASK_STACK_SIZE     512u                            //!< Стек для задачи работы приложения
+#define APP_TASK_PRIORITY       (tskIDLE_PRIORITY + 2u)             //!< Приоритет задачи работы приложения
+#define APP_TASK_STACK_SIZE     512u                                //!< Стек для задачи работы приложения
 
-static const AppScreen * screenTable[APP_STATE_COUNT] = { 0 };  //!< Возможные состояния работы приложения
-static AppState currentState = APP_STATE_MENU;                  //!< Текущее состояние работы приложения
-static const AppScreen *currentScreen = NULL;                   //!< Указатель на текущее состояние работы приложения
-static uint8_t previousActivity = 0u;                           //!< Флаг предыдущей активности ленты
-//static AppState previousGameState = APP_STATE_GAME_SELECT;
+static const AppScreen * screenTable[APP_STATES_QUANTITY] = { 0 };  //!< Возможные состояния работы приложения
+static AppState currentState = APP_STATE_BOOT;                      //!< Текущее состояние работы приложения
+static const AppScreen *currentScreen = NULL;                       //!< Указатель на текущее состояние работы приложения
+static uint8_t previousActivity = 0u;                               //!< Флаг предыдущей активности ленты
 
 //! \brief Смена экрана
-//! \param[in] pNewScreen - указатель на структуру с новым состоянием приложения
-//! \param[in] previousState - состояние приложения, из которого выполняется переход
+//! \param[in] pNewScreen - указатель на структуру с новым экраном
+//! \param[in] previousState - состояние, из которого выполняется переход
 static void SwitchScreen(const AppScreen *pNewScreen, AppState previousState)
 {
     // Вызов функции DeInit старого экрана
@@ -34,9 +36,8 @@ static void SwitchScreen(const AppScreen *pNewScreen, AppState previousState)
     // Установка нового экрана
     currentScreen = pNewScreen;
 
-    // Вызов функции Init нового экрана
-    if ((NULL != currentScreen) &&
-        (NULL != currentScreen->Init))
+    // Вызов функции Init нового экрана с передачей контекста
+    if (NULL != currentScreen->Init)
     {
         currentScreen->Init(previousState);
     }
@@ -46,7 +47,7 @@ static void SwitchScreen(const AppScreen *pNewScreen, AppState previousState)
 //! \param[in] newAppState - новое состояние работы приложения
 static void ChangeState(AppState newAppState)
 {
-    if (newAppState >= APP_STATE_COUNT)
+    if (newAppState >= APP_STATES_QUANTITY)
     {
         return;
     }
@@ -58,13 +59,21 @@ static void ChangeState(AppState newAppState)
         return;
     }
 
-    // Сохранение текущего состояния приложения
-    // для передачи в новое состояние приложения
+    // Остановка световых эффектов при выходе из меню в игру
+    if ((MENU_STATE == AppTaskCommon_IsMenuState(currentState)) &&
+        (NOT_MENU_STATE == AppTaskCommon_IsMenuState(newAppState)))
+    {
+        LedsEffects_Stop();
+    }
+
+    // Сохранение предыдущего состояния для передачи в контекст
     AppState previousState = currentState;
 
-    currentState = newAppState;
-
+    // Вызов функции смены экрана
     SwitchScreen(pNewAppScreen, previousState);
+
+    // Обновление текущего состояния
+    currentState = newAppState;
 }
 
 //! \brief Задача приложения
@@ -75,8 +84,8 @@ static void AppTask_Task(void *pvParameters)
 
     TickType_t lastWakeTime = xTaskGetTickCount();
 
-    // Стартовое состояние — главное меню
-    ChangeState(APP_STATE_MENU);
+    // Стартовое состояние — экран загрузки
+    ChangeState(APP_STATE_BOOT);
 
     for (;;)
     {
@@ -89,14 +98,6 @@ static void AppTask_Task(void *pvParameters)
             {
                 continue;
             }
-
-            // TODO: Будет реализовано позже
-//            // BUTTON_1 — перехватывается AppTask (пауза/выход)
-//            if (BUTTON_1 == (Buttons)buttonIndex)
-//            {
-//                AppTask_HandleExitButton(event);
-//                continue;
-//            }
 
             // Остальные — в текущий экран
             if ((NULL != currentScreen) && (NULL != currentScreen->OnButton))
@@ -156,76 +157,16 @@ static void AppTask_Task(void *pvParameters)
     }
 }
 
-////! \brief Обработка BUTTON_1 (Esc/пауза)
-////! \param[in] event Событие кнопки
-//static void AppTask_HandleExitButton(ButtonsDriverEvent event)
-//{
-//    // Реагируем только на SHORT и LONG
-//    if ((BUTTONS_DRIVER_EVENT_SHORT != event) && (BUTTONS_DRIVER_EVENT_LONG != event))
-//    {
-//        return;
-//    }
-//
-//    switch (currentState)
-//    {
-//        case APP_STATE_MENU:
-//        {
-//            // Главное меню — ничего (позже — сон по таймауту)
-//            break;
-//        }
-//
-//        case APP_STATE_GAME_SELECT:
-//        case APP_STATE_SETTINGS:
-//        case APP_STATE_RECORDS:
-//        {
-//            // Вспомогательные экраны → главное меню
-//            ChangeState(APP_STATE_MENU);
-//            break;
-//        }
-//
-//        case APP_STATE_PAUSE:
-//        {
-//            // В паузе — продолжить игру (вернуться к предыдущему состоянию)
-//            ChangeState(previousGameState);
-//            break;
-//        }
-//
-//        case APP_STATE_GAME_SIMON:
-//        case APP_STATE_GAME_LIGHTS:
-//        case APP_STATE_GAME_SONG:
-//        case APP_STATE_GAME_TIMER:
-//        case APP_STATE_GAME_MEMORY:
-//        case APP_STATE_GAME_NOTES:
-//        {
-//            if (BUTTONS_DRIVER_EVENT_SHORT == event)
-//            {
-//                // Короткое нажатие — пауза
-//                previousGameState = currentState;
-//                ChangeState(APP_STATE_PAUSE);
-//            }
-//            else
-//            {
-//                // Долгое нажатие — выход в выбор игры
-//                ChangeState(APP_STATE_GAME_SELECT);
-//            }
-//
-//            break;
-//        }
-//
-//        default:
-//        {
-//            break;
-//        }
-//    }
-//}
-
 //! \brief Инициализация состояний работы приложения
 static void ScreenTableInit(void)
 {
-    screenTable[APP_STATE_MENU]        = MainMenu_GetMenuStructPointer();               //!< Главное меню
-    screenTable[APP_STATE_RECORDS]     = Records_GetRecordsStructPointer();             //!< Меню рекордов
-    screenTable[APP_STATE_GAME_SELECT] = GameSelection_GetGameSelectionStructPointer(); //!< Меню выбора игр
-    screenTable[APP_STATE_SETTINGS]    = SettingsMenu_GetSettingsMenuStructPointer();   //!< Меню параметров
+    screenTable[APP_STATE_MENU]          = MainMenu_GetMenuStructPointer();                 //!< Главное меню
+    screenTable[APP_STATE_RECORDS]       = Records_GetRecordsStructPointer();               //!< Меню рекордов
+    screenTable[APP_STATE_GAME_SELECT]   = GameSelection_GetGameSelectionStructPointer();   //!< Меню выбора игр
+    screenTable[APP_STATE_SETTINGS]      = SettingsMenu_GetSettingsMenuStructPointer();     //!< Меню параметров
+    screenTable[APP_STATE_SETTING_CLICK] = AppSettingClick_GetSettingClickStructPointer();  //!< Меню настройки звука при нажатии на кнопки в меню
+    screenTable[APP_STATE_BOOT]          = Boot_GetBootStructPointer();                     //!< Экран загрузки
+    screenTable[APP_STATE_INFO]          = Info_GetInfoStructPointer();                     //!< Информация об устройстве
 }
 
 //! \brief Создание задачи работы приложения

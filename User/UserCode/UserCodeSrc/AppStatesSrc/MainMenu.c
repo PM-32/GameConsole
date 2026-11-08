@@ -2,7 +2,7 @@
 
 #include "ButtonsDriver.h"
 #include "Lcd1602Driver.h"
-#include "LedsEffects.h"
+#include "LedsMenuSettings.h"
 #include "MainMenu.h"
 #include "MenuWidget.h"
 #include "Navigator.h"
@@ -14,6 +14,7 @@ typedef enum
     MAIN_MENU_ITEM_START = 0,       //!< Старт (выбор игры)
     MAIN_MENU_ITEM_PARAMETERS,      //!< Параметры (настройки)
     MAIN_MENU_ITEM_RECORDS,         //!< Рекорды игр
+    MAIN_MENU_ITEM_INFO,            //!< Сведения о консоли (автор, версия ПО)
     MAIN_MENU_ITEMS_QUANTITY        //!< Количество пунктов главного меню
 } MainMenuItems;
 
@@ -22,7 +23,8 @@ static const char *mainMenuItemNames[MAIN_MENU_ITEMS_QUANTITY] =
 {
     "СТАРТ",
     "ПАРАМЕТРЫ",
-    "РЕКОРДЫ"
+    "РЕКОРДЫ",
+    "СВЕДЕНИЯ"
 };
 
 static uint8_t isNeedDisplayRendering = 0;  //!< Флаг необходимости отрисовки дисплея
@@ -33,25 +35,18 @@ static void MenuInit(AppState previousState)
 {
     isNeedDisplayRendering = 1;
 
-    // TODO: включить, когда будет написан экран загрузки
-//    if (APP_STATE_BOOT == previousState)
-//    {
+    if (APP_STATE_BOOT == previousState)
+    {
         // Инициализация навигатора под меню
-        Navigator_Init(MAIN_MENU_ITEMS_QUANTITY);
-//    }
+        Navigator_Init(NAVIGATOR_MAIN_MENU, MAIN_MENU_ITEMS_QUANTITY);
+    }
 
-    // Настройка параметров светового эффекта
-    LedsEffectsParams ledsEffectsParams = { 0 };
+    MenuState menuState = AppTaskCommon_IsMenuState(previousState);
 
-    ledsEffectsParams.type       = LEDS_EFFECTS_RAINBOW;
-    ledsEffectsParams.priority   = LEDS_EFFECTS_PRIORITY_LOW;
-    ledsEffectsParams.colorMode  = LEDS_EFFECTS_COLOR_SOLID;
-    ledsEffectsParams.durationMs = 0u;
-    ledsEffectsParams.periodMs   = LEDS_EFFECTS_DEFAULT_RAINBOW_PERIOD_MS;
-    ledsEffectsParams.count      = 0u;
-
-    // Запуск световых эффектов
-    LedsEffects_Start(&ledsEffectsParams);
+    if (NOT_MENU_STATE == menuState)
+    {
+        LedsMenuSettings_LedsEffectInMenuInit();
+    }
 
     Lcd1602Driver_Clear();
 }
@@ -70,7 +65,7 @@ static AppState MenuUpdate(uint32_t deltaMs)
 static void RenderMenu(void)
 {
     // Получение индекса выбранного пункта меню
-    int8_t selectedItemIndex = Navigator_GetSelectedIndex();
+    int8_t selectedItemIndex = Navigator_GetSelectedIndex(NAVIGATOR_MAIN_MENU);
 
     isNeedDisplayRendering = MenuWidget_RenderList(isNeedDisplayRendering, selectedItemIndex,
                                                    MAIN_MENU_ITEMS_QUANTITY, mainMenuItemNames);
@@ -79,8 +74,7 @@ static void RenderMenu(void)
 //! \brief Сброс главного меню
 static void MenuDeInit(void)
 {
-    // Остановка световых эффектов
-    LedsEffects_Stop();
+    // Пусто. Управлением LedsEffects занимается AppTask.
 }
 
 //! \brief Обработка нажатий на кнопку в главном меню
@@ -103,7 +97,7 @@ static AppState MenuButtonsProcessing(Buttons button, ButtonsDriverEvent event)
         {
             // Переключение на предыдущий пункт меню
 
-            Navigator_Up();
+            Navigator_Up(NAVIGATOR_MAIN_MENU);
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -116,7 +110,7 @@ static AppState MenuButtonsProcessing(Buttons button, ButtonsDriverEvent event)
         {
             // Переключение на следующий пункт меню
 
-            Navigator_Down();
+            Navigator_Down(NAVIGATOR_MAIN_MENU);
 
             SyncPeriphery_Click(EFFECT_OFF);
 
@@ -132,7 +126,7 @@ static AppState MenuButtonsProcessing(Buttons button, ButtonsDriverEvent event)
             SyncPeriphery_Click(EFFECT_OFF);
 
             // Получение индекса выбранного пункта меню
-            int8_t selectedItemIndex = Navigator_GetSelectedIndex();
+            int8_t selectedItemIndex = Navigator_GetSelectedIndex(NAVIGATOR_MAIN_MENU);
 
             switch ((MainMenuItems)selectedItemIndex)
             {
@@ -158,6 +152,12 @@ static AppState MenuButtonsProcessing(Buttons button, ButtonsDriverEvent event)
                     nextState = APP_STATE_RECORDS;
 
                     break;
+                }
+
+                // Информация об устройстве
+                case MAIN_MENU_ITEM_INFO:
+                {
+                    nextState = APP_STATE_INFO;
                 }
 
                 default:
