@@ -160,14 +160,13 @@ static AppState SettingClickButtonsProcessing(Buttons button, ButtonsDriverEvent
     return nextState;
 }
 
-
 //! \brief Структура из указателей на функции для работы с меню
 const AppScreen settingClickScreen =
 {
-    .Init = SettingClickInit,                    //!< Инициализация меню рекордов
-    .Update = SettingClickUpdate,                //!< Обновление меню рекордов
-    .Render = RenderSettingClick,                //!< Отрисовка меню рекордов
-    .DeInit = SettingClickDeInit,                //!< Сброс меню рекордов
+    .Init = SettingClickInit,                    //!< Инициализация меню
+    .Update = SettingClickUpdate,                //!< Обновление меню
+    .Render = RenderSettingClick,                //!< Отрисовка меню
+    .DeInit = SettingClickDeInit,                //!< Сброс меню
     .OnButton = SettingClickButtonsProcessing    //!< Обработка нажатий на кнопки в меню
 };
 

@@ -1,12 +1,17 @@
+#include "AppSettingBacklight.h"
+#include "AppSettingBrightness.h"
 #include "AppSettingClick.h"
+#include "AppSettingDifficulty.h"
 #include "AppTask.h"
 #include "Boot.h"
 #include "ButtonsDriver.h"
 #include "GameSelection.h"
 #include "Info.h"
+#include "LastGameState.h"
 #include "LedsDriver.h"
 #include "LedsEffects.h"
 #include "MainMenu.h"
+#include "Pause.h"
 #include "Records.h"
 #include "SettingsMenu.h"
 #include "SyncPeriphery.h"
@@ -99,11 +104,29 @@ static void AppTask_Task(void *pvParameters)
                 continue;
             }
 
+            // Если нажата кнопка ESC
+            if (ESC_BUTTON == (Buttons)buttonIndex)
+            {
+                // Если текущее состояние приложения - любая игра
+                if (GAME_STATE == AppTaskCommon_IsGameState(currentState))
+                {
+                    // Сохранение последней запущенной игры
+                    LastGameState_SetLastGameState(currentState);
+
+                    // Переход в меню паузы
+                    ChangeState(APP_STATE_PAUSE);
+
+                    continue; // Нажатие кнопки не передается в игру
+                }
+            }
+
             // Остальные — в текущий экран
             if ((NULL != currentScreen) && (NULL != currentScreen->OnButton))
             {
+                // Обработка нажатий на кнопки в текущем состоянии приложения
                 AppState nextState = currentScreen->OnButton((Buttons)buttonIndex, event);
 
+                // Смена состояния приложения (при необходимости)
                 if (nextState != currentState)
                 {
                     ChangeState(nextState);
@@ -114,8 +137,10 @@ static void AppTask_Task(void *pvParameters)
         // Обновление текущего экрана
         if ((NULL != currentScreen) && (NULL != currentScreen->Update))
         {
+            // Обновление состояния приложения
             AppState nextState = currentScreen->Update(APP_TASK_PERIOD_MS);
 
+            // Смена состояния приложения (при необходимости)
             if (nextState != currentState)
             {
                 ChangeState(nextState);
@@ -160,13 +185,17 @@ static void AppTask_Task(void *pvParameters)
 //! \brief Инициализация состояний работы приложения
 static void ScreenTableInit(void)
 {
-    screenTable[APP_STATE_MENU]          = MainMenu_GetMenuStructPointer();                 //!< Главное меню
-    screenTable[APP_STATE_RECORDS]       = Records_GetRecordsStructPointer();               //!< Меню рекордов
-    screenTable[APP_STATE_GAME_SELECT]   = GameSelection_GetGameSelectionStructPointer();   //!< Меню выбора игр
-    screenTable[APP_STATE_SETTINGS]      = SettingsMenu_GetSettingsMenuStructPointer();     //!< Меню параметров
-    screenTable[APP_STATE_SETTING_CLICK] = AppSettingClick_GetSettingClickStructPointer();  //!< Меню настройки звука при нажатии на кнопки в меню
-    screenTable[APP_STATE_BOOT]          = Boot_GetBootStructPointer();                     //!< Экран загрузки
-    screenTable[APP_STATE_INFO]          = Info_GetInfoStructPointer();                     //!< Информация об устройстве
+    screenTable[APP_STATE_MENU]               = MainMenu_GetMenuStructPointer();                          //!< Главное меню
+    screenTable[APP_STATE_RECORDS]            = Records_GetRecordsStructPointer();                        //!< Меню рекордов
+    screenTable[APP_STATE_GAME_SELECT]        = GameSelection_GetGameSelectionStructPointer();            //!< Меню выбора игр
+    screenTable[APP_STATE_SETTINGS]           = SettingsMenu_GetSettingsMenuStructPointer();              //!< Меню параметров
+    screenTable[APP_STATE_SETTING_CLICK]      = AppSettingClick_GetSettingClickStructPointer();           //!< Меню настройки звука
+    screenTable[APP_STATE_BOOT]               = Boot_GetBootStructPointer();                              //!< Экран загрузки
+    screenTable[APP_STATE_INFO]               = Info_GetInfoStructPointer();                              //!< Информация об устройстве
+    screenTable[APP_STATE_SETTING_BACKLIGHT]  = AppSettingBacklight_GetSettingBacklightStructPointer();   //!< Меню настройки подсветки
+    screenTable[APP_STATE_SETTING_BRIGHTNESS] = AppSettingBrightness_GetSettingBrightnessStructPointer(); //!< Меню настройки яркости светодиодов
+    screenTable[APP_STATE_SETTING_DIFFICULTY] = AppSettingDiffuculty_GetSettingDiffucultyStructPointer(); //!< Меню настройки сложности игр
+    screenTable[APP_STATE_PAUSE]              = Pause_GetPauseStructPointer();                            //!< Пауза
 }
 
 //! \brief Создание задачи работы приложения

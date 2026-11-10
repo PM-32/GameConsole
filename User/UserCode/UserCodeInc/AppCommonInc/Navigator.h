@@ -11,13 +11,17 @@ extern "C"
 //! \brief Идентификаторы навигаторов для разных меню
 typedef enum
 {
-    NAVIGATOR_MAIN_MENU = 0,    //!< Главное меню
-    NAVIGATOR_GAME_SELECT,      //!< Меню выбора игр
-    NAVIGATOR_SETTINGS,         //!< Меню параметров
-    NAVIGATOR_RECORDS,          //!< Меню рекордов
-    NAVIGATOR_SETTING_CLICK,    //!< Меню настройки клика
-    NAVIGATOR_INFO,             //!< Информация об устройстве
-    NAVIGATOR_COUNT             //!< Количество навигаторов (маркер)
+    NAVIGATOR_MAIN_MENU = 0,        //!< Главное меню
+    NAVIGATOR_PAUSE,                //!< Пауза
+    NAVIGATOR_GAME_SELECT,          //!< Меню выбора игр
+    NAVIGATOR_SETTINGS,             //!< Меню параметров
+    NAVIGATOR_RECORDS,              //!< Меню рекордов
+    NAVIGATOR_SETTING_CLICK,        //!< Меню настройки клика
+    NAVIGATOR_SETTING_BACKLIGHT,    //!< Меню настройки подсветки
+    NAVIGATOR_SETTING_BRIGHTNESS,   //!< Меню настройки яркости
+    NAVIGATOR_SETTING_DIFFICULTY,   //!< Меню настройки сложности игр
+    NAVIGATOR_INFO,                 //!< Информация об устройстве
+    NAVIGATOR_COUNT                 //!< Количество навигаторов (маркер)
 } NavigatorId;
 
 //! \brief Инициализация конкретного навигатора (сброс на первый пункт)

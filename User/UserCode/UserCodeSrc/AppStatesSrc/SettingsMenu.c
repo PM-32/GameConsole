@@ -37,12 +37,11 @@ static uint8_t isNeedDisplayRendering = 0;  //!< Флаг необходимос
 //! \param[in] previousState - предыдущее состояние приложения
 static void SettingsMenuInit(AppState previousState)
 {
-    isNeedDisplayRendering = 1;
+   isNeedDisplayRendering = 1;
 
     // Если предыдущее состояние
-    // приложения - главное меню или настройка звука
-    if ((APP_STATE_MENU == previousState) ||
-        (APP_STATE_SETTING_CLICK == previousState))
+    // приложения - главное меню
+    if (APP_STATE_MENU == previousState)
     {
         Navigator_Init(NAVIGATOR_SETTINGS, SETTINGS_MENU_ITEMS_QUANTITY);
     }
@@ -139,6 +138,27 @@ static AppState SettingsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent
                 case SETTINGS_MENU_ITEM_CLICK:
                 {
                     nextState = APP_STATE_SETTING_CLICK;
+
+                    break;
+                }
+
+                case SETTINGS_MENU_ITEM_BACKLIGHT:
+                {
+                    nextState = APP_STATE_SETTING_BACKLIGHT;
+
+                    break;
+                }
+
+                case SETTINGS_MENU_ITEM_BRIGHTNESS:
+                {
+                    nextState = APP_STATE_SETTING_BRIGHTNESS;
+
+                    break;
+                }
+
+                case SETTINGS_MENU_ITEM_DIFFICULTY:
+                {
+                    nextState = APP_STATE_SETTING_DIFFICULTY;
 
                     break;
                 }

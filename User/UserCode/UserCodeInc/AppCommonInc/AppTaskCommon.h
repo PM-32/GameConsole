@@ -36,12 +36,19 @@ typedef enum
     APP_STATES_QUANTITY                 //!< Общее количество состояний работы приложения
 } AppState;
 
-//! \brief Состояние экрана приложения
+//! \brief Состояние экрана меню
 typedef enum
 {
     NOT_MENU_STATE = 0,                 //!< Экран не относится к меню
     MENU_STATE                          //!< Экран относится к меню
 } MenuState;
+
+//! \brief Состояние экрана игры
+typedef enum
+{
+    NOT_GAME_STATE = 0,                 //!< Экран не относится к игре
+    GAME_STATE                          //!< Экран относится к игре
+} GameState;
 
 //! \brief Структура с указателями на функции для работы приложения
 typedef struct
@@ -57,6 +64,11 @@ typedef struct
 //! \param[in] state - проверяемое состояние
 //! \return Результат проверки (=1 - экран меню)
 MenuState AppTaskCommon_IsMenuState(AppState state);
+
+//! \brief Проверка, является ли состояние приложения игрой
+//! \param[in] state - проверяемое состояние
+//! \return Результат проверки (=1 - экран игры)
+GameState AppTaskCommon_IsGameState(AppState state);
 
 #ifdef __cplusplus
 }
