@@ -29,9 +29,9 @@
 //!       а также один тик после окончания активности — чтобы отправить
 //!       нули на ленту и остановить DMA. В остальное время DIN
 //!       удерживается в низком уровне, без фантомных импульсов.
-static void SyncPeripheryControl_Task(void *pParameters)
+static void SyncPeripheryControl_Task(void *pvParameters)
 {
-    (void)pParameters;
+    (void)pvParameters;
 
     TickType_t lastWakeTime     = xTaskGetTickCount();
     uint8_t    previousActivity = 0u;
@@ -45,7 +45,7 @@ static void SyncPeripheryControl_Task(void *pParameters)
 
             if (BUTTONS_DRIVER_EVENT_SHORT == event)
             {
-                SyncPeriphery_Click();
+                SyncPeriphery_Click(EFFECT_ON);
             }
         }
 

@@ -245,7 +245,8 @@ void SyncPeriphery_Update(void)
 }
 
 //! \brief Отклик «клик» (кнопка нажата)
-void SyncPeriphery_Click(void)
+//! \param[in] ledEffectStatus - статус включения световых эффектов
+void SyncPeriphery_Click(uint8_t ledEffectStatus)
 {
     if (0u == initialized)
     {
@@ -257,13 +258,16 @@ void SyncPeriphery_Click(void)
                            SYNC_PERIPHERY_CLICK_FREQUENCY_HZ,
                            SYNC_PERIPHERY_CLICK_DURATION_MS);
 
-    for (uint8_t ledIndex = 0u; ledIndex < LEDS_QUANTITY; ledIndex++)
+    if (ledEffectStatus > 0)
     {
-        SyncPeriphery_StartFlash(ledIndex,
-                                 SYNC_PERIPHERY_CLICK_RED,
-                                 SYNC_PERIPHERY_CLICK_GREEN,
-                                 SYNC_PERIPHERY_CLICK_BLUE,
-                                 SYNC_PERIPHERY_CLICK_FLASH_MS);
+        for (uint8_t ledIndex = 0u; ledIndex < LEDS_QUANTITY; ledIndex++)
+        {
+            SyncPeriphery_StartFlash(ledIndex,
+                                     SYNC_PERIPHERY_CLICK_RED,
+                                     SYNC_PERIPHERY_CLICK_GREEN,
+                                     SYNC_PERIPHERY_CLICK_BLUE,
+                                     SYNC_PERIPHERY_CLICK_FLASH_MS);
+        }
     }
 }
 

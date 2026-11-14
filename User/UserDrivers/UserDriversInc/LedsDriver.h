@@ -8,7 +8,7 @@ extern "C"
 
 #include <stdint.h>
 
-#define LEDS_QUANTITY                       8u      //!< Количество светодиодов в ленте
+#define LEDS_QUANTITY                       7u      //!< Количество светодиодов в ленте
 #define LEDS_SAFE_BRIGHTNESS_ENABLE         1u      //!< 1 = безопасный режим яркости, 0 = обычный
 #define LEDS_SAFE_BRIGHTNESS_MAX_PERCENT    10u     //!< Предел яркости в безопасном режиме, %
 

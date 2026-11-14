@@ -1,0 +1,197 @@
+#include <stdint.h>
+
+#include "ButtonsDriver.h"
+#include "Lcd1602Driver.h"
+#include "LedsMenuSettings.h"
+#include "MainMenu.h"
+#include "MenuWidget.h"
+#include "Navigator.h"
+#include "SyncPeriphery.h"
+
+//! \brief Пункты главного меню
+typedef enum
+{
+    MAIN_MENU_ITEM_START = 0,       //!< Старт (выбор игры)
+    MAIN_MENU_ITEM_PARAMETERS,      //!< Параметры (настройки)
+    MAIN_MENU_ITEM_RECORDS,         //!< Рекорды игр
+    MAIN_MENU_ITEM_INFO,            //!< Сведения о консоли (автор, версия ПО)
+    MAIN_MENU_ITEMS_QUANTITY        //!< Количество пунктов главного меню
+} MainMenuItems;
+
+//! \brief Названия пунктов основного меню
+static const char *mainMenuItemNames[MAIN_MENU_ITEMS_QUANTITY] =
+{
+    "СТАРТ",
+    "ПАРАМЕТРЫ",
+    "РЕКОРДЫ",
+    "СВЕДЕНИЯ"
+};
+
+static uint8_t isNeedDisplayRendering = 0;  //!< Флаг необходимости отрисовки дисплея
+
+//! \brief Инициализация главного меню
+//! \param[in] previousState - предыдущее состояние приложения
+static void MenuInit(AppState previousState)
+{
+    isNeedDisplayRendering = 1;
+
+    if (APP_STATE_BOOT == previousState)
+    {
+        // Инициализация навигатора под меню
+        Navigator_Init(NAVIGATOR_MAIN_MENU, MAIN_MENU_ITEMS_QUANTITY);
+    }
+
+    MenuState menuState = AppTaskCommon_IsMenuState(previousState);
+
+    if (NOT_MENU_STATE == menuState)
+    {
+        LedsMenuSettings_LedsEffectInMenuInit();
+    }
+
+    Lcd1602Driver_Clear();
+}
+
+//! \brief Обновление меню
+//! \param[in] deltaMs - период обновления
+//! \return Состояние приложения
+static AppState MenuUpdate(uint32_t deltaMs)
+{
+    (void)deltaMs;
+
+    return APP_STATE_MENU;
+}
+
+//! \brief Отрисовка текущего состояния меню на дисплее
+static void RenderMenu(void)
+{
+    // Получение индекса выбранного пункта меню
+    int8_t selectedItemIndex = Navigator_GetSelectedIndex(NAVIGATOR_MAIN_MENU);
+
+    isNeedDisplayRendering = MenuWidget_RenderList(isNeedDisplayRendering, selectedItemIndex,
+                                                   MAIN_MENU_ITEMS_QUANTITY, mainMenuItemNames);
+}
+
+//! \brief Сброс главного меню
+static void MenuDeInit(void)
+{
+    // Пусто. Управлением LedsEffects занимается AppTask.
+}
+
+//! \brief Обработка нажатий на кнопку в главном меню
+//! \param[in] button - текущая кнопка
+//! \param[in] event - состояние кнопки
+//! \return Состояние приложения
+static AppState MenuButtonsProcessing(Buttons button, ButtonsDriverEvent event)
+{
+    // Следующее состояние приложения
+    AppState nextState = APP_STATE_MENU;
+
+    if (event != BUTTONS_DRIVER_EVENT_SHORT)
+    {
+        return nextState;
+    }
+
+    switch (button)
+    {
+        case UP_BUTTON:
+        {
+            // Переключение на предыдущий пункт меню
+
+            Navigator_Up(NAVIGATOR_MAIN_MENU);
+
+            SyncPeriphery_Click(EFFECT_OFF);
+
+            isNeedDisplayRendering = 1;
+
+            break;
+        }
+
+        case DOWN_BUTTON:
+        {
+            // Переключение на следующий пункт меню
+
+            Navigator_Down(NAVIGATOR_MAIN_MENU);
+
+            SyncPeriphery_Click(EFFECT_OFF);
+
+            isNeedDisplayRendering = 1;
+
+            break;
+        }
+
+        case ENTER_BUTTON:
+        {
+            // Выбор пункта (переход в следующее меню)
+
+            SyncPeriphery_Click(EFFECT_OFF);
+
+            // Получение индекса выбранного пункта меню
+            int8_t selectedItemIndex = Navigator_GetSelectedIndex(NAVIGATOR_MAIN_MENU);
+
+            switch ((MainMenuItems)selectedItemIndex)
+            {
+                // Старт (выбор игры)
+                case MAIN_MENU_ITEM_START:
+                {
+                    nextState = APP_STATE_GAME_SELECT;
+
+                    break;
+                }
+
+                // Параметры (настройки)
+                case MAIN_MENU_ITEM_PARAMETERS:
+                {
+                    nextState = APP_STATE_SETTINGS;
+
+                    break;
+                }
+
+                // Рекорды игр
+                case MAIN_MENU_ITEM_RECORDS:
+                {
+                    nextState = APP_STATE_RECORDS;
+
+                    break;
+                }
+
+                // Информация об устройстве
+                case MAIN_MENU_ITEM_INFO:
+                {
+                    nextState = APP_STATE_INFO;
+                }
+
+                default:
+                {
+                    break;
+                }
+            }
+
+            break;
+        }
+
+        default:
+        {
+            break;
+        }
+    }
+
+    return nextState;
+}
+
+//! \brief Структура из указателей на функции для работы с меню
+const AppScreen mainMenuScreen =
+{
+    .Init = MenuInit,                   //!< Инициализация меню
+    .Update = MenuUpdate,               //!< Обновление меню
+    .Render = RenderMenu,               //!< Отрисовка меню
+    .DeInit = MenuDeInit,               //!< Сброс меню
+    .OnButton = MenuButtonsProcessing   //!< Обработка нажатий на кнопки в меню
+};
+
+//! \brief Получение адреса структуры
+//!        указателей на функции для работы с меню
+//! \return Адрес структуры указателей на функции для работы с меню
+const AppScreen * MainMenu_GetMenuStructPointer(void)
+{
+    return &mainMenuScreen;
+}

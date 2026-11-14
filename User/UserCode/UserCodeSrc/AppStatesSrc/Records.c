@@ -1,0 +1,185 @@
+#include <stdint.h>
+
+#include "ButtonsDriver.h"
+#include "Lcd1602Driver.h"
+#include "LedsMenuSettings.h"
+#include "MenuWidget.h"
+#include "Navigator.h"
+#include "Records.h"
+#include "SyncPeriphery.h"
+
+//! \brief Пункты меню рекордов
+typedef enum
+{
+    RECORDS_ITEM_REPEAT = 0,    //!< Рекорд игры "Повтор"
+    RECORDS_ITEM_FIREFLIES,     //!< Рекорд игры "Светляки"
+    RECORDS_ITEM_MELODY,        //!< Рекорд игры "Мелодия"
+    RECORDS_ITEM_INTERVAL,      //!< Рекорд игры "Интервал"
+    RECORDS_ITEM_MEMORY,        //!< Рекорд игры "Память"
+    RECORDS_ITEM_EXIT,          //!< Выход
+    RECORDS_ITEMS_QUANTITY      //!< Количество пунктов меню рекордов
+} RecordsItems;
+
+//! \brief Названия пунктов меню рекордов
+static const char *recordsItemsNames[RECORDS_ITEMS_QUANTITY] =
+{
+    "ПОВТОР:",
+    "СВЕТЛЯКИ:",
+    "МЕЛОДИЯ:",
+    "ИНТЕРВАЛ:",
+    "ПАМЯТЬ:",
+    "ВЫХОД"
+};
+
+static uint8_t isNeedDisplayRendering = 0;  //!< Флаг необходимости отрисовки дисплея
+
+//! \brief Инициализация меню рекордов
+//! \param[in] previousState - предыдущее состояние приложения
+static void RecordsMenuInit(AppState previousState)
+{
+    isNeedDisplayRendering = 1;
+
+    Navigator_Init(NAVIGATOR_RECORDS, RECORDS_ITEMS_QUANTITY);
+
+    MenuState menuState = AppTaskCommon_IsMenuState(previousState);
+
+    if (NOT_MENU_STATE == menuState)
+    {
+        LedsMenuSettings_LedsEffectInMenuInit();
+    }
+
+    Lcd1602Driver_Clear();
+}
+
+//! \brief Обновление меню рекордов
+//! \param[in] deltaMs - период обновления
+//! \return Состояние приложения
+static AppState RecordsMenuUpdate(uint32_t deltaMs)
+{
+    (void)deltaMs;
+
+    return APP_STATE_RECORDS;
+}
+
+//! \brief Отрисовка меню рекордов
+static void RenderRecordsMenu(void)
+{
+    // Получение индекса выбранного пункта меню
+    int8_t selectedItemIndex = Navigator_GetSelectedIndex(NAVIGATOR_RECORDS);
+
+    isNeedDisplayRendering = MenuWidget_RenderList(isNeedDisplayRendering, selectedItemIndex,
+                                                   RECORDS_ITEMS_QUANTITY, recordsItemsNames);
+}
+
+//! \brief Сброс меню рекордов
+static void RecordsMenuDeInit(void)
+{
+    // Пусто. Управлением LedsEffects занимается AppTask.
+}
+
+//! \brief Обработка нажатий на кнопки в меню рекордов
+//! \param[in] button - текущая кнопка
+//! \param[in] event - состояние кнопки
+//! \return Состояние приложения
+static AppState RecordsMenuButtonsProcessing(Buttons button, ButtonsDriverEvent event)
+{
+    // Следующее состояние приложения
+    AppState nextState = APP_STATE_RECORDS;
+
+    if (event != BUTTONS_DRIVER_EVENT_SHORT)
+    {
+        return nextState;
+    }
+
+    switch (button)
+    {
+        case UP_BUTTON:
+        {
+            // Переключение на предыдущий пункт меню
+
+            Navigator_Up(NAVIGATOR_RECORDS);
+
+            SyncPeriphery_Click(EFFECT_OFF);
+
+            isNeedDisplayRendering = 1;
+
+            break;
+        }
+
+        case DOWN_BUTTON:
+        {
+            // Переключение на следующий пункт меню
+
+            Navigator_Down(NAVIGATOR_RECORDS);
+
+            SyncPeriphery_Click(EFFECT_OFF);
+
+            isNeedDisplayRendering = 1;
+
+            break;
+        }
+
+        case ENTER_BUTTON:
+        {
+            // Выбор пункта (переход в следующее меню)
+
+            SyncPeriphery_Click(EFFECT_OFF);
+
+            // Получение индекса выбранного пункта меню
+            int8_t selectedItemIndex = Navigator_GetSelectedIndex(NAVIGATOR_RECORDS);
+
+            switch ((RecordsItems)selectedItemIndex)
+            {
+                case RECORDS_ITEM_EXIT:
+                {
+                    nextState = APP_STATE_MENU;
+
+                    break;
+                }
+
+                default:
+                {
+                    break;
+                }
+            }
+
+            break;
+        }
+
+        case ESC_BUTTON:
+        {
+            // Выход (подъем на уровень выше в меню)
+
+            SyncPeriphery_Click(EFFECT_OFF);
+
+            nextState = APP_STATE_MENU;
+
+            break;
+        }
+
+        default:
+        {
+            break;
+        }
+    }
+
+    return nextState;
+}
+
+//! \brief Структура из указателей на функции для работы с меню
+const AppScreen recordsMenuScreen =
+{
+    .Init = RecordsMenuInit,                    //!< Инициализация меню рекордов
+    .Update = RecordsMenuUpdate,                //!< Обновление меню рекордов
+    .Render = RenderRecordsMenu,                //!< Отрисовка меню рекордов
+    .DeInit = RecordsMenuDeInit,                //!< Сброс меню рекордов
+    .OnButton = RecordsMenuButtonsProcessing    //!< Обработка нажатий на кнопки в меню рекордов
+};
+
+//! \brief Получение адреса структуры
+//!        указателей на функции для работы с рекордами
+//! \return Адрес структуры указателей на функции для работы с рекордами
+const AppScreen * Records_GetRecordsStructPointer(void)
+{
+    return &recordsMenuScreen;
+}

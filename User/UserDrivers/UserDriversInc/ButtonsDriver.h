@@ -31,6 +31,28 @@ extern "C"
 //! Период автоповтора при удержании в тиках (1000 мс / 100 мкс)
 #define BUTTONS_DRIVER_REPEAT_PERIOD_TICKS   10000u
 
+//! Маски разрешённых событий (битовые флаги)
+#define BUTTONS_DRIVER_ENABLE_SHORT         0x01u   //!< Разрешить одиночное короткое нажатие (всегда включено)
+#define BUTTONS_DRIVER_ENABLE_DOUBLE        0x02u   //!< Разрешить двойное короткое нажатие
+#define BUTTONS_DRIVER_ENABLE_LONG          0x04u   //!< Разрешить длинное нажатие
+#define BUTTONS_DRIVER_ENABLE_REPEAT        0x08u   //!< Разрешить автоповтор при удержании
+#define BUTTONS_DRIVER_ENABLE_HOLD_TRACK    0x10u   //!< Разрешить события начала/конца удержания
+
+//! Количество бит, отводимых на событие одной кнопки в упакованном поле
+#define BUTTONS_DRIVER_EVENT_BITS            3u
+
+//! Маска события одной кнопки в упакованном поле
+#define BUTTONS_DRIVER_EVENT_MASK            0x07u
+
+//! Сдвиг для доступа к событию кнопки с индексом buttonId
+#define BUTTONS_DRIVER_EVENT_SHIFT(buttonId) ((buttonId) * BUTTONS_DRIVER_EVENT_BITS)
+
+//! Назначение кнопок при нахождении в меню
+#define ESC_BUTTON      BUTTON_1        //!< Кнопка Esc
+#define ENTER_BUTTON    BUTTON_5        //!< Кнопка Enter
+#define UP_BUTTON       BUTTON_3        //!< Кнопка вверх
+#define DOWN_BUTTON     BUTTON_7        //!< Кнопка вниз
+
 //! \brief Идентификаторы кнопок
 typedef enum
 {
@@ -42,7 +64,7 @@ typedef enum
     BUTTON_6,           //!< Кнопка 6
     BUTTON_7,           //!< Кнопка 7
     BUTTON_8,           //!< Кнопка 8
-    BUTTONS_QUANTITY    //!< Количество кнопок (маркер)
+    BUTTONS_QUANTITY    //!< Количество кнопок
 } Buttons;
 
 //! \brief Состояния конечного автомата кнопки
@@ -68,22 +90,6 @@ typedef enum
     BUTTONS_DRIVER_EVENT_HOLD_START,     //!< Кнопка нажата (после антидребезга)
     BUTTONS_DRIVER_EVENT_HOLD_END        //!< Кнопка отпущена (после антидребезга)
 } ButtonsDriverEvent;
-
-//! Маски разрешённых событий (битовые флаги)
-#define BUTTONS_DRIVER_ENABLE_SHORT         0x01u   //!< Разрешить одиночное короткое нажатие (всегда включено)
-#define BUTTONS_DRIVER_ENABLE_DOUBLE        0x02u   //!< Разрешить двойное короткое нажатие
-#define BUTTONS_DRIVER_ENABLE_LONG          0x04u   //!< Разрешить длинное нажатие
-#define BUTTONS_DRIVER_ENABLE_REPEAT        0x08u   //!< Разрешить автоповтор при удержании
-#define BUTTONS_DRIVER_ENABLE_HOLD_TRACK    0x10u   //!< Разрешить события начала/конца удержания
-
-//! Количество бит, отводимых на событие одной кнопки в упакованном поле
-#define BUTTONS_DRIVER_EVENT_BITS            3u
-
-//! Маска события одной кнопки в упакованном поле
-#define BUTTONS_DRIVER_EVENT_MASK            0x07u
-
-//! Сдвиг для доступа к событию кнопки с индексом buttonId
-#define BUTTONS_DRIVER_EVENT_SHIFT(buttonId) ((buttonId) * BUTTONS_DRIVER_EVENT_BITS)
 
 //! \brief Инициализация модуля ButtonsDriver
 void ButtonsDriver_Init(void);

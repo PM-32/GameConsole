@@ -731,11 +731,18 @@ static void LedsEffects_ApplyRainbow(const LedsEffect *pEffect)
         return;
     }
 
-    uint8_t offset = (uint8_t)((pEffect->elapsedMs * HUE_CIRCLE) / periodMs);
+    // offset считаем в uint32_t: (elapsedMs * 256) / periodMs
+    // без обрезки до uint8_t, чтобы не терять старшие биты
+    // и не давать «двойных прыжков» при переходе через 0
+    uint32_t offset = (pEffect->elapsedMs * HUE_CIRCLE) / periodMs;
 
     for (uint8_t ledIndex = 0u; ledIndex < LEDS_QUANTITY; ledIndex++)
     {
-        uint8_t hue = (uint8_t)((uint16_t)offset + (uint16_t)ledIndex * RAINBOW_HUE_STEP);
+        // hue в uint32_t, потом берём остаток по модулю 256.
+        // Переход через границу 255 → 0 будет ровно на 1 оттенок,
+        // без потери фазы.
+        uint32_t hueFull = offset + (uint32_t)ledIndex * RAINBOW_HUE_STEP;
+        uint8_t hue = (uint8_t)(hueFull % HUE_CIRCLE);
 
         uint8_t red = 0u;
         uint8_t green = 0u;

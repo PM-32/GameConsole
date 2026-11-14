@@ -13,9 +13,6 @@ extern "C"
 //! Выбор языка: 1 = кириллица (по умолчанию), 0 = латиница
 #define LCD1602_LANGUAGE_CYRILLIC     1u
 
-//! Количество строк LCD1602
-#define LCD1602_ROWS                  2u
-
 //! Количество столбцов LCD1602
 #define LCD1602_COLS                  16u
 
@@ -31,14 +28,29 @@ extern "C"
 //! Максимальная длина одной строки LCD (16 символов + '\0')
 #define LCD1602_LINE_BUFFER_SIZE      (LCD1602_COLS + 1u)
 
-//! Статус выполнения операций драйвера
+//! \brief Статус выполнения операций драйвера
 typedef enum
 {
-    LCD1602_OK = 0,
-    LCD1602_ERROR_NOT_FOUND,
-    LCD1602_ERROR_I2C,
-    LCD1602_ERROR_TIMEOUT
+    LCD1602_OK = 0,             //!< Операция выполнена успешно
+    LCD1602_ERROR_NOT_FOUND,    //!< Не определен I2C-адрес дисплея
+    LCD1602_ERROR_I2C,          //!< Ошибка обмена по I2C
+    LCD1602_ERROR_TIMEOUT       //!< Операция завершена по таймауту (ошибка)
 } Lcd1602Status;
+
+//! \brief Строки дисплея LCD1602
+typedef enum
+{
+    LCD1602_ROW_1 = 0,          //!< Строка дисплея 1
+    LCD1602_ROW_2,              //!< Строка дисплея 2
+    LCD1602_ROWS                //!< Количество строк дисплея LCD1602
+} Lcd1602Rows;
+
+//! \brief Статус отрисовки курсора
+typedef enum
+{
+    NO_CURSOR_RENDER = 0,       //!< Курсор не отрисовывается
+    CURSOR_RENDER               //!< Курсор отрисовывается
+} CursorRenderStatus;
 
 //! \brief  Инициализация драйвера LCD1602 через I2C (PCF8574)
 //! \retval Результат инициализации:
@@ -97,6 +109,17 @@ void Lcd1602Driver_PrintCyrillic(const char *pText);
 //! \note   Если row/col вне допустимого диапазона - функция ничего не делает.
 //!         Строка обрезается по границе строки LCD.
 void Lcd1602Driver_PrintCyrillicAt(uint8_t row, uint8_t col, const char *pText);
+
+//! \brief  Отрисовка строки на дисплее LCD1602 с опциональным курсором
+//! \param[in] rowIndex          - индекс строки (0 или 1)
+//! \param[in] pText             - текст для вывода (UTF-8)
+//! \param[in] cursorRenderState - флаг необходимости отрисовки курсора
+//! \retval Результат выполнения операции:
+//!         LCD1602_OK    - операция выполнена успешно,
+//!         LCD1602_ERROR_I2C - ошибка при выполнении операции (если pText == NULL)
+//! \note   Строка должна быть в кодировке UTF-8.
+//!         Оставшееся место строки заполняется пробелами.
+Lcd1602Status Lcd1602Driver_RenderLine(uint8_t rowIndex, const char *pText, uint8_t cursorRenderState);
 
 //! \brief  Очистка экрана и установка курсора в (0, 0)
 void Lcd1602Driver_Clear(void);
