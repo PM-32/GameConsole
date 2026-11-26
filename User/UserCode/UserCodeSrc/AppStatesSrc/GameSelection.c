@@ -84,7 +84,7 @@ static void GameSelectionDeInit(void)
     // Пусто. Управлением LedsEffects занимается AppTask.
 }
 
-//! \brief Обработка нажатий на кнопки в меню рекордов
+//! \brief Обработка нажатий на кнопки в меню выбора игр
 //! \param[in] button - текущая кнопка
 //! \param[in] event - состояние кнопки
 //! \return Состояние приложения
@@ -137,6 +137,13 @@ static AppState GameSelectionButtonsProcessing(Buttons button, ButtonsDriverEven
 
             switch ((GameSelectionItems)selectedItemIndex)
             {
+                case GAME_SELECTION_ITEM_REPEAT:
+                {
+                    nextState = APP_STATE_GAME_REPEAT;
+
+                    break;
+                }
+
                 case GAME_SELECTION_ITEM_EXIT:
                 {
                     nextState = APP_STATE_MENU;

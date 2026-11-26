@@ -6,6 +6,9 @@
 
 #include "Lcd1602Driver.h"
 
+//! Таймаут операций I2C для LCD1602, мс
+#define LCD1602_I2C_TIMEOUT_MS    100u
+
 //! Адреса PCF8574 (7-битные), перебираемые при инициализации
 #define LCD1602_I2C_ADDRESS_1     0x27u
 #define LCD1602_I2C_ADDRESS_2     0x3Fu

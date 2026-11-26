@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "adc.h"
 #include "dma.h"
 #include "i2c.h"
 #include "tim.h"
@@ -25,19 +26,13 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "FreeRTOS.h"
-#include "task.h"
 
 #include "ButtonsDriver.h"
 #include "BuzzersDriver.h"
-#include "CommonFreeRTOS.h"
 #include "Hardware.h"
-#include "InterruptsPriorities.h"
-#include "Lcd1602Driver.h"
-#include "LedsDriver.h"
-#include "LedsEffects.h"
-#include "SyncPeriphery.h"
+#include "MainUser.h"
 #include "UserTimer.h"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -104,53 +99,11 @@ int main(void)
   MX_TIM4_Init();
   MX_TIM1_Init();
   MX_I2C1_Init();
+  MX_ADC2_Init();
   /* USER CODE BEGIN 2 */
 
-  // Установка приоритетов прерываний
-  // для корректной работы FreeRTOS
-  InterruptsPriorities_SetPriorities();
-
-  // Запуск таймера для отсчета временных интервалов
-  HAL_TIM_Base_Start_IT(&TIM_INTERVAL_HTIM);
-
-  // Инициализизация драйвера светодиодов WS2812B
-  LedsDriver_Init();
-
-  // Инициализация модуля световых эффектов
-  LedsEffects_Init();
-
-  // Инициализация драйвера зуммеров
-  BuzzersDriver_Init();
-
-  // Инициализация драйвера кнопок
-  ButtonsDriver_Init();
-
-  // Инициализация модуля синхронных откликов
-  SyncPeriphery_Init();
-
-  // Инициализация драйвера LCD1602
-  if (Lcd1602Driver_Init() != LCD1602_OK)
-  {
-      while (1)
-      {
-          // Критическая ошибка. Не удалось инициализировать LCD1602
-      }
-  }
-
-  // Статус создания задач FreeRTOS
-  BaseType_t taskCreationResult = CommonFreeRTOS_CreateTasks();
-
-  // Если любая задача FreeRTOS не создана
-  if (pdFALSE == taskCreationResult)
-  {
-	  while (1)
-	  {
-		  // Критическая ошибка. Ошибка создания задач FreeRTOS
-	  }
-  }
-
-  // Запуск планировщика задач
-  vTaskStartScheduler();
+  // Основная программа
+  MainUser();
 
   /* USER CODE END 2 */
 
@@ -173,6 +126,7 @@ void SystemClock_Config(void)
 {
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+  RCC_PeriphCLKInitTypeDef PeriphClkInit = {0};
 
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
@@ -199,6 +153,12 @@ void SystemClock_Config(void)
   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
 
   if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  PeriphClkInit.PeriphClockSelection = RCC_PERIPHCLK_ADC;
+  PeriphClkInit.AdcClockSelection = RCC_ADCPCLK2_DIV6;
+  if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInit) != HAL_OK)
   {
     Error_Handler();
   }

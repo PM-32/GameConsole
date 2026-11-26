@@ -8,9 +8,21 @@ extern "C"
 
 #include <stdint.h>
 
-#define LEDS_QUANTITY                       7u      //!< Количество светодиодов в ленте
 #define LEDS_SAFE_BRIGHTNESS_ENABLE         1u      //!< 1 = безопасный режим яркости, 0 = обычный
 #define LEDS_SAFE_BRIGHTNESS_MAX_PERCENT    10u     //!< Предел яркости в безопасном режиме, %
+
+//! \brief Светодиоды
+typedef enum
+{
+    LED_1 = 0,          //!< Светодиод 1
+    LED_2,              //!< Светодиод 2
+    LED_3,              //!< Светодиод 3
+    LED_4,              //!< Светодиод 4
+    LED_5,              //!< Светодиод 5
+    LED_6,              //!< Светодиод 6
+    LED_7,              //!< Светодиод 7
+    LEDS_QUANTITY       //!< Количество светодиодов в ленте
+} Leds;
 
 //! \brief Состояние одного светодиода
 //! \details Порядок полей соответствует порядку передачи WS2812B (GRB).

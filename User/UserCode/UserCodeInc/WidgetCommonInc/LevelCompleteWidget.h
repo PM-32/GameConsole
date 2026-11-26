@@ -6,8 +6,11 @@ extern "C"
 {
 #endif
 
+#include <stdint.h>
+
 //! \brief Отрисовка экрана при завершения уровня в игре
-void LevelCompleteWidget_RenderScreen(void);
+//! \param[in] nextLevel - номер следующего уровня игры
+void LevelCompleteWidget_RenderScreen(uint8_t nextLevel);
 
 #ifdef __cplusplus
 }

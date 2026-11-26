@@ -3,11 +3,19 @@
 #include "ButtonsDriver.h"
 #include "LastGameState.h"
 #include "Lcd1602Driver.h"
+#include "LedsDriver.h"
+#include "LedsEffects.h"
 #include "LedsMenuSettings.h"
 #include "MenuWidget.h"
 #include "Navigator.h"
 #include "Pause.h"
 #include "SyncPeriphery.h"
+
+//! \brief Параметры светового эффекта паузы
+#define PAUSE_EFFECT_PERIOD_MS      1500u   //!< Период "дыхания" на паузе, мс
+#define PAUSE_EFFECT_RED            0u      //!< Красная компонента цвета паузы
+#define PAUSE_EFFECT_GREEN          128u    //!< Зелёная компонента цвета паузы
+#define PAUSE_EFFECT_BLUE           255u    //!< Синяя компонента цвета паузы
 
 //! \brief Пункты меню
 typedef enum
@@ -20,7 +28,7 @@ typedef enum
 //! \brief Названия пунктов меню
 static const char *pauseItemsNames[] =
 {
-    "   ОСТАНОВКА",    // Заголовок (не входит в меню, пробелы для выравнивания)
+    " ОСТАНОВКА",    // Заголовок (не входит в меню, пробелы для выравнивания)
     "ИДТИ",
     "ВЫХОД"
 };
@@ -37,6 +45,21 @@ static void PauseInit(AppState previousState)
 
     // Инициализация навигатора на 2 пункта
     Navigator_Init(NAVIGATOR_PAUSE, PAUSE_ITEMS_QUANTITY);
+
+    // Запуск светового эффекта "дыхание" на паузе
+    LedsEffectsParams params = { 0 };
+
+    params.type       = LEDS_EFFECTS_PULSE;
+    params.priority   = LEDS_EFFECTS_PRIORITY_NORMAL;
+    params.colorMode  = LEDS_EFFECTS_COLOR_SOLID;
+    params.red1       = PAUSE_EFFECT_RED;
+    params.green1     = PAUSE_EFFECT_GREEN;
+    params.blue1      = PAUSE_EFFECT_BLUE;
+    params.durationMs = 0u;
+    params.periodMs   = PAUSE_EFFECT_PERIOD_MS;
+    params.count      = 0u;
+
+    LedsEffects_Start(&params);
 }
 
 //! \brief Отрисовка меню
@@ -59,6 +82,16 @@ static void RenderPause(void)
 
     isNeedDisplayRendering = MenuWidget_RenderList(isNeedDisplayRendering, widgetCursorIndex,
                                                    pauseItemsNamesQuantity, pauseItemsNames);
+}
+
+//! \brief Сброс меню паузы
+static void PauseDeInit(void)
+{
+    // Остановка эффекта "дыхания" и сброс LED
+    LedsEffects_StopAll();
+
+    LedsDriver_Clear();
+    LedsDriver_Show();
 }
 
 //! \brief Обработка нажатий на кнопки в меню
@@ -155,8 +188,9 @@ const AppScreen pauseScreen =
     .Init = PauseInit,                  //!< Инициализация меню
     .Update = NULL,                     //!< Обновление меню
     .Render = RenderPause,              //!< Отрисовка меню
-    .DeInit = NULL,                     //!< Сброс меню
-    .OnButton = PauseButtonsProcessing  //!< Обработка нажатий на кнопки в меню
+    .DeInit = PauseDeInit,              //!< Сброс меню
+    .OnButton = PauseButtonsProcessing, //!< Обработка нажатий на кнопки в меню
+    .ownsLeds = 0u                      //!< LED управляет AppTask (эффект "дыхания" тикается там)
 };
 
 //! \brief Получение адреса структуры указателей на функции

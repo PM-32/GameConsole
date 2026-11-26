@@ -58,6 +58,7 @@ typedef struct
     void     (*Render)(void);                                       //!< Указатель на функцию отрисовки дисплея
     void     (*DeInit)(void);                                       //!< Указатель на функцию сброса
     AppState (*OnButton)(Buttons button, ButtonsDriverEvent event); //!< Указатель на функцию-обработчик нажатий на кнопки
+    uint8_t  ownsLeds;                                              //!< 1 = экран сам управляет LED (SyncPeriphery/LedsEffects не тикаются)
 } AppScreen;
 
 //! \brief Проверка, является ли состояние приложения экраном меню

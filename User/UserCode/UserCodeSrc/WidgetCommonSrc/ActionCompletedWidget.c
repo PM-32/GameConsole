@@ -17,11 +17,11 @@ void ActionCompletedWidget_RenderScreen(ActionCompletedStatus status)
 
     if (ACTION_COMPLETED_SUCCESS == status)
     {
-        Lcd1602Driver_RenderLine(LCD1602_ROW_1, actionCompletedItemsNames[0], NO_CURSOR_RENDER);
+        Lcd1602Driver_PrintCyrillicAt(LCD1602_ROW_1, 0, actionCompletedItemsNames[0]);
     }
     else if (ACTION_COMPLETED_ERROR == status)
     {
-        Lcd1602Driver_RenderLine(LCD1602_ROW_1, actionCompletedItemsNames[1], NO_CURSOR_RENDER);
+        Lcd1602Driver_PrintCyrillicAt(LCD1602_ROW_1, 0, actionCompletedItemsNames[1]);
     }
 
     Lcd1602Driver_RenderLine(LCD1602_ROW_2, actionCompletedItemsNames[2], CURSOR_RENDER);

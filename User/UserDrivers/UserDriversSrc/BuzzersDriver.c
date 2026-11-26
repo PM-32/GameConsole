@@ -80,9 +80,6 @@ static const uint16_t buzzerNoteFrequencies[BUZZER_NOTES_COUNT] =
 //! Контексты зуммеров
 static BuzzerContext buzzerContexts[BUZZERS_QUANTITY] = { 0 };
 
-//! Хэндл таймера зуммеров
-extern TIM_HandleTypeDef TIM_BUZZERS_HTIM;
-
 //! \brief Проверка корректности идентификатора зуммера
 //! \param[in] buzzer Идентификатор зуммера
 //! \return 1, если идентификатор корректен, иначе 0
