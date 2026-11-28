@@ -32,10 +32,10 @@ void RepeatLevelGeneration_Init(void)
     }
 }
 
-//! \brief Определение длины последовательности для уровня игры
+//! \brief Расчёт длины последовательности для уровня игры
 //! \param[in] levelNumber - номер уровня игры
-//! \return Длина последовательности для уровня игры
-static uint8_t CalculateSequenceLenght(uint8_t levelNumber)
+//! \return Длина последовательности
+uint8_t RepeatLevelGeneration_CalculateSequenceLength(uint8_t levelNumber)
 {
     // EASY: уровни 1..LEDS_QUANTITY, длина = номер уровня
     if (levelNumber <= gameDifficultyLevelBoundary[EASY_DIFFICULTY])
@@ -56,39 +56,28 @@ static uint8_t CalculateSequenceLenght(uint8_t levelNumber)
     return gameSequencySizeForDifficulties[DIFFICULTY_LEVELS_QUANTITY_MINUS_ONE];
 }
 
-//! \brief Генерация последовательности для уровня игры "Повтор"
-//! \param[in] levelNumber - номер уровня игры
-//! \param[in,out] pSequenceLenght - указатель на переменную для хранения длины последовательности
-//! \return Указатель на массив с последовательностью для уровня игры
-uint8_t * RepeatLevelGeneration_GenerateLevel(uint8_t levelNumber, uint8_t *pSequenceLenght)
+//! \brief Генерация последовательности заданной длины
+//! \param[in] sequenceLength - длина последовательности
+//! \return Указатель на массив с последовательностью
+uint8_t * RepeatLevelGeneration_GenerateLevel(uint8_t sequenceLength)
 {
+    // Ограничение длины последовательности
+    if (sequenceLength > MAX_SEQUENCE_LENGHT)
+    {
+        sequenceLength = MAX_SEQUENCE_LENGHT;
+    }
+
     // Очистка последовательности для игры
     memset(gameSequence, 0, sizeof(gameSequence));
 
-    // Определение длины последовательности для уровня игры
-    uint8_t sequenceLenght = CalculateSequenceLenght(levelNumber);
-
-    // Сохранение длины последовательности для игры
-    *pSequenceLenght = sequenceLenght;
-
-    for (uint8_t sequenceElementIndex = 0; sequenceElementIndex < sequenceLenght; sequenceElementIndex++)
+    for (uint8_t sequenceElementIndex = 0u; sequenceElementIndex < sequenceLength; sequenceElementIndex++)
     {
         // Генерация случайного числа в диапазоне от 0 до LEDS_QUANTITY - 1
         int32_t randomNumber = RandomGenerator_GetRange(0, LEDS_QUANTITY - 1);
 
         // Добавление числа в последовательность
-        // (формирование последовательности)
         gameSequence[sequenceElementIndex] = (uint8_t)randomNumber;
     }
-
-//    *pSequenceLenght = 1;
-//
-//    // Генерация случайного числа в диапазоне от 0 до LEDS_QUANTITY - 1
-//    int32_t randomNumber = RandomGenerator_GetRange(0, LEDS_QUANTITY - 1);
-//
-//    // Добавление числа в последовательность
-//    // (формирование последовательности)
-//    gameSequence[0] = (uint8_t)randomNumber;
 
     return gameSequence;
 }

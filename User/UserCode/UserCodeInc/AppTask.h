@@ -23,6 +23,10 @@ AppState AppTask_GetPreviousGameState(void);
 //!         pdFALSE - ошибка создания задачи
 BaseType_t AppTask_CreateTask(void);
 
+//! \brief Получение временной маски сложности игр
+//! \return Битовая маска сложности (биты из GamesCommon.h)
+uint8_t AppTask_GetGamesDifficultyBitMask(void);
+
 #ifdef __cplusplus
 }
 #endif

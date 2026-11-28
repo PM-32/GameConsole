@@ -5,6 +5,7 @@
 #include "AppTask.h"
 #include "Boot.h"
 #include "ButtonsDriver.h"
+#include "GamesCommon.h"
 #include "GameSelection.h"
 #include "Info.h"
 #include "LastGameState.h"
@@ -26,6 +27,8 @@ static const AppScreen * screenTable[APP_STATES_QUANTITY] = { 0 };  //!< Воз�
 static AppState currentState = APP_STATE_BOOT;                      //!< Текущее состояние работы приложения
 static const AppScreen *currentScreen = NULL;                       //!< Указатель на текущее состояние работы приложения
 static uint8_t previousActivity = 0u;                               //!< Флаг предыдущей активности ленты
+
+static uint8_t gamesDifficultyBitMask = 0;   //!< Временная маска сложности игр (для отладки). Позже будет читаться из настроек.
 
 //! \brief Смена экрана
 //! \param[in] pNewScreen - указатель на структуру с новым экраном
@@ -229,4 +232,11 @@ BaseType_t AppTask_CreateTask(void)
                                     APP_TASK_PRIORITY, NULL);
 
     return result;
+}
+
+//! \brief Получение временной маски сложности игр
+//! \return Битовая маска сложности (биты из GamesCommon.h)
+uint8_t AppTask_GetGamesDifficultyBitMask(void)
+{
+    return gamesDifficultyBitMask;
 }

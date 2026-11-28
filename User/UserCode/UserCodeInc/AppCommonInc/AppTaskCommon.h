@@ -20,7 +20,7 @@ typedef enum
     APP_STATE_GAME_MELODY,              //!< Игра "Мелодия"
     APP_STATE_GAME_INTERVAL,            //!< Игра "Интервал"
     APP_STATE_GAME_MEMORY,              //!< Игра "Память"
-    APP_STATE_GAME_NOTES,               //!< Игра "Ноты"
+    APP_STATE_PLAY_NOTES,               //!< Воспроизведение нот в свободном режиме
     APP_STATE_GAME_SELECT,              //!< Выбор игры
     APP_STATE_PAUSE,                    //!< Пауза
     APP_STATE_SETTINGS,                 //!< Настройки

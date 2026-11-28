@@ -1,10 +1,12 @@
 #include <stdint.h>
 
+#include "AppTask.h"
 #include "BuzzersDriver.h"
 #include "GameCompletedWidget.h"
 #include "GameGenerationCommon.h"
 #include "GameOverWidget.h"
 #include "GamePhaseCommonEffects.h"
+#include "GamesCommon.h"
 #include "Lcd1602Driver.h"
 #include "LedsEffects.h"
 #include "LevelCompleteWidget.h"
@@ -23,6 +25,7 @@
 #define RESUME_COUNTDOWN_STEP_MS            1000    //!< Шаг обратного отсчета при возобновлении игры, мс
 #define RESUME_COUNTDOWN_TWO_SECONDS_MS     2000    //!< Порог для смены статуса обратного отсчета на "две секунды", мс
 #define RESUME_COUNTDOWN_ONE_SECOND_MS      1000    //!< Порог для смены статуса обратного отсчета на "одну секунду", мс
+#define FIXED_SEQUENCE_LENGTH               3       //!< Длина последовательности при постоянной сложности
 
 //! \brief Подсостояния фазы показа последовательности
 typedef enum
@@ -123,6 +126,8 @@ static uint8_t lastEnteredElementOfSequence = 0;                //!< Значе�
 static int16_t timerRemainingMs = 0;
 static uint8_t isTimerActive = 0;
 
+static uint8_t isFixedDifficulty = 0u;   //!< 1 - постоянная сложность, 0 - динамическая
+
 //! \brief Запуск отображения одного элемента последовательности
 //! \param[in] ledIndex - индекс светодиода
 static void ShowSequence_StartElement(uint8_t ledIndex)
@@ -148,9 +153,29 @@ static void ShowSequence_StopElement(void)
     BuzzersDriver_Stop(buzzer);
 }
 
+//! \brief Определение длины последовательности для текущего уровня
+//! \param[in] levelNumber - номер уровня
+//! \return Длина последовательности
+static uint8_t GetSequenceLength(uint8_t levelNumber)
+{
+    if (0u != isFixedDifficulty)
+    {
+        return FIXED_SEQUENCE_LENGTH;
+    }
+
+    uint8_t sequenceLenght = RepeatLevelGeneration_CalculateSequenceLength(levelNumber);
+
+    return sequenceLenght;
+}
+
 //! \brief Инициализация игры
 static void InitRepeatGame(void)
 {
+    // Получение режима сложности из маски
+    uint8_t difficultyMask = AppTask_GetGamesDifficultyBitMask();
+
+    isFixedDifficulty = ((difficultyMask & REPEAT_GAME_BIT_MASK) != 0u);
+
     GamePhaseCommonEffects_Init();
 
     LedsDriver_Clear();
@@ -180,7 +205,8 @@ static void InitRepeatGame(void)
     RepeatLevelGeneration_Init();
 
     // Генерация игровой последовательности
-    pGameSequnce = RepeatLevelGeneration_GenerateLevel(gameLevel, &gameSequenceLenght);
+    gameSequenceLenght = GetSequenceLength(gameLevel);
+    pGameSequnce = RepeatLevelGeneration_GenerateLevel(gameSequenceLenght);
 }
 
 //! \brief Отрисовка экрана на фазе ввода
@@ -436,7 +462,8 @@ static AppState RepeatGameUpdate(uint32_t deltaMs)
                 LedsEffects_Stop();
 
                 // Генерация игровой последовательности для нового уровня
-                pGameSequnce = RepeatLevelGeneration_GenerateLevel(gameLevel, &gameSequenceLenght);
+                gameSequenceLenght = GetSequenceLength(gameLevel);
+                pGameSequnce = RepeatLevelGeneration_GenerateLevel(gameSequenceLenght);
 
                 isNeedDisplayRendering = 1u;
 
@@ -704,7 +731,8 @@ static AppState RepeatGameButtonsProcessing(Buttons button, ButtonsDriverEvent e
                 LedsEffects_Stop();
 
                 // Генерация последовательности для нового уровня
-                pGameSequnce = RepeatLevelGeneration_GenerateLevel(gameLevel, &gameSequenceLenght);
+                gameSequenceLenght = GetSequenceLength(gameLevel);
+                pGameSequnce = RepeatLevelGeneration_GenerateLevel(gameSequenceLenght);
 
                 isNeedDisplayRendering = 1u;
 
