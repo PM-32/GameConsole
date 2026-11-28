@@ -88,7 +88,7 @@ void BuzzersDriver_Init(void);
 void BuzzersDriver_ProcessTick(void);
 
 //! \brief Запуск тона на одном зуммере
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 //! \param[in] frequencyHz Частота тона, Гц (0 = стоп)
 //! \param[in] durationMs Длительность тона, мс (0 = бесконечно)
 //! \warning ARR общий для обоих каналов TIM1. Если второй зуммер
@@ -98,7 +98,7 @@ void BuzzersDriver_ProcessTick(void);
 void BuzzersDriver_PlayTone(Buzzer buzzer, uint16_t frequencyHz, uint16_t durationMs);
 
 //! \brief Запуск бесконечного тона (до остановки)
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 //! \param[in] frequencyHz Частота тона, Гц
 //! \warning ARR общий для обоих каналов TIM1. См. BuzzersDriver_PlayTone.
 void BuzzersDriver_PlayToneContinuous(Buzzer buzzer, uint16_t frequencyHz);
@@ -111,7 +111,7 @@ void BuzzersDriver_Stop(Buzzer buzzer);
 void BuzzersDriver_StopAll(void);
 
 //! \brief Проверка, играет ли зуммер
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 //! \return 1, если зуммер занят (в том числе паузой в мелодии), иначе 0
 uint8_t BuzzersDriver_IsPlaying(Buzzer buzzer);
 
@@ -120,7 +120,7 @@ uint8_t BuzzersDriver_IsPlaying(Buzzer buzzer);
 uint8_t BuzzersDriver_IsAnyPlaying(void);
 
 //! \brief Запуск мелодии (неблокирующе)
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 //! \param[in] pNotes Указатель на массив нот (должен жить всё время воспроизведения)
 //! \param[in] notesCount Количество нот
 //! \note  Нота с durationMs = 0 будет пропущена (переход к следующей
@@ -129,7 +129,7 @@ uint8_t BuzzersDriver_IsAnyPlaying(void);
 void BuzzersDriver_PlayMelody(Buzzer buzzer, const BuzzerNote *pNotes, uint16_t notesCount);
 
 //! \brief Установка callback по завершении мелодии
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 //! \param[in] pCallback Указатель на callback (вызывается из ISR, должен быть коротким)
 //! \warning Callback не должен вызывать функции того же зуммера
 //!          (Stop, PlayMelody, PlayTone) — это нарушит состояние ProcessTick.
@@ -144,7 +144,7 @@ void BuzzersDriver_SetMelodyCompleteCallback(Buzzer buzzer, void (*pCallback)(vo
 //!          Для первой ноты мелодии callback вызывается сразу из PlayMelody,
 //!          для последующих — из ProcessTick при переходе к следующей ноте.
 //!          Callback вызывается ПОСЛЕ установки ARR и CCR для ноты.
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 //! \param[in] pCallback Указатель на callback (noteIndex, frequencyHz)
 //! \warning Callback не должен вызывать функции того же зуммера
 //!          (Stop, PlayMelody, PlayTone) — это нарушит состояние ProcessTick.
@@ -153,12 +153,12 @@ void BuzzersDriver_SetMelodyCompleteCallback(Buzzer buzzer, void (*pCallback)(vo
 void BuzzersDriver_SetNoteStartCallback(Buzzer buzzer, void (*pCallback)(uint16_t noteIndex, uint16_t frequencyHz));
 
 //! \brief Получить индекс текущей ноты мелодии
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 //! \return Индекс текущей ноты (0-based) или BUZZER_NOTE_INDEX_NONE, если мелодия не активна
 uint16_t BuzzersDriver_GetCurrentNoteIndex(Buzzer buzzer);
 
 //! \brief Получить частоту текущей ноты мелодии
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 //! \return Частота текущей ноты, Гц (0 для паузы или если мелодия не активна)
 uint16_t BuzzersDriver_GetCurrentNoteFrequency(Buzzer buzzer);
 
@@ -168,38 +168,46 @@ uint16_t BuzzersDriver_GetCurrentNoteFrequency(Buzzer buzzer);
 uint16_t BuzzersDriver_GetNoteFrequency(BuzzerNoteId noteId);
 
 //! \brief Установка громкости
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 //! \param[in] percent Громкость, 0–100 % (100 = максимум, duty 50 %)
 //! \note  Для спящего зуммера вызов игнорируется (см. BuzzersDriver_Sleep).
 void BuzzersDriver_SetVolume(Buzzer buzzer, uint8_t percent);
 
 //! \brief Чтение громкости
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 //! \return Громкость, 0–100 %
 uint8_t BuzzersDriver_GetVolume(Buzzer buzzer);
 
 //! \brief Перевод зуммера в режим пониженного потребления
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer buzzer - идентификатор зуммера
 void BuzzersDriver_Sleep(Buzzer buzzer);
 
 //! \brief Восстановление зуммера после режима пониженного потребления
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 void BuzzersDriver_Wake(Buzzer buzzer);
 
 //! \brief Перевод обоих зуммеров в сон
 void BuzzersDriver_SleepAll(void);
 
 //! \brief Спецзвук «клик»
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 void BuzzersDriver_Click(Buzzer buzzer);
 
 //! \brief Спецзвук «ошибка»
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 void BuzzersDriver_Error(Buzzer buzzer);
 
-//! \brief Спецзвук «успех» (восходящая мелодия C5–E5–G5)
-//! \param[in] buzzer Идентификатор зуммера
+//! \brief Спецзвук «успех»
+//! \param[in] buzzer - идентификатор зуммера
 void BuzzersDriver_Success(Buzzer buzzer);
+
+//! \brief Спецзвук «проигрыш»
+//! \param[in] buzzer - идентификатор зуммера
+void BuzzersDriver_GameOver(Buzzer buzzer);
+
+//! \brief Спецзвук «победа»
+//! \param[in] buzzer - идентификатор зуммера
+void BuzzersDriver_GameCompleted(Buzzer buzzer);
 
 #ifdef __cplusplus
 }

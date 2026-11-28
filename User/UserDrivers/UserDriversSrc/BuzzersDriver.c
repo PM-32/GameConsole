@@ -30,6 +30,12 @@
 //! произошло быстро, а не через 65 мс (при ARR = 0xFFFF).
 #define BUZZER_DEFAULT_ARR              499u
 
+//! \brief Количество нот в мелодии проигрыша
+#define GAME_OVER_MELODY_COUNT      (sizeof(gameOverMelody) / sizeof(gameOverMelody[0]))
+
+//! \brief Количество нот в мелодии победы
+#define GAME_COMPLETED_MELODY_COUNT (sizeof(gameCompletedMelody) / sizeof(gameCompletedMelody[0]))
+
 //! \brief Контекст одного зуммера
 typedef struct
 {
@@ -77,11 +83,31 @@ static const uint16_t buzzerNoteFrequencies[BUZZER_NOTES_COUNT] =
     0u      //!< REST
 };
 
+//! \brief Мелодия проигрыша (нисходящая)
+static const BuzzerNote gameOverMelody[] =
+{
+    { 392u, 200u },   //!< Нота G4
+    { 349u, 200u },   //!< Нота F4
+    { 311u, 200u },   //!< Нота D#4
+    { 262u, 400u }    //!< Нота C4 (длинная)
+};
+
+//! \brief Мелодия победы (восходящая фанфара)
+static const BuzzerNote gameCompletedMelody[] =
+{
+    { 523u,  150u },  //!< Нота C5
+    { 659u,  150u },  //!< Нота E5
+    { 784u,  150u },  //!< Нота G5
+    { 1047u, 300u },  //!< Нота C6 (длинная)
+    { 784u,  150u },  //!< Нота G5
+    { 1047u, 400u }   //!< Нота C6 (длинная)
+};
+
 //! Контексты зуммеров
 static BuzzerContext buzzerContexts[BUZZERS_QUANTITY] = { 0 };
 
 //! \brief Проверка корректности идентификатора зуммера
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 //! \return 1, если идентификатор корректен, иначе 0
 static uint8_t BuzzersDriver_IsValidBuzzer(Buzzer buzzer)
 {
@@ -89,7 +115,7 @@ static uint8_t BuzzersDriver_IsValidBuzzer(Buzzer buzzer)
 }
 
 //! \brief Получить канал таймера для зуммера
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 //! \return Канал таймера
 static uint32_t BuzzersDriver_GetChannel(Buzzer buzzer)
 {
@@ -158,7 +184,7 @@ static void BuzzersDriver_SetArr(uint16_t arr)
 }
 
 //! \brief Установить CCR для канала
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 //! \param[in] ccr Значение CCR
 static void BuzzersDriver_SetCcr(Buzzer buzzer, uint16_t ccr)
 {
@@ -166,14 +192,14 @@ static void BuzzersDriver_SetCcr(Buzzer buzzer, uint16_t ccr)
 }
 
 //! \brief Запустить генерацию на канале (если ещё не запущена)
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 static void BuzzersDriver_StartChannel(Buzzer buzzer)
 {
     HAL_TIM_PWM_Start(&TIM_BUZZERS_HTIM, BuzzersDriver_GetChannel(buzzer));
 }
 
 //! \brief Применить частоту к таймеру (общий ARR) и обновить CCR канала
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 //! \param[in] frequencyHz Частота, Гц
 static void BuzzersDriver_ApplyFrequency(Buzzer buzzer, uint16_t frequencyHz)
 {
@@ -206,7 +232,7 @@ static void BuzzersDriver_ApplyFrequency(Buzzer buzzer, uint16_t frequencyHz)
 }
 
 //! \brief Сбросить состояние мелодии
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 static void BuzzersDriver_ResetMelody(Buzzer buzzer)
 {
     buzzerContexts[buzzer].melodyActive = 0u;
@@ -217,7 +243,7 @@ static void BuzzersDriver_ResetMelody(Buzzer buzzer)
 }
 
 //! \brief Проверить, что текущая нота мелодии — пауза
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 //! \return 1, если мелодия активна и текущая нота — пауза, иначе 0
 static uint8_t BuzzersDriver_IsCurrentNoteRest(Buzzer buzzer)
 {
@@ -236,7 +262,7 @@ static uint8_t BuzzersDriver_IsCurrentNoteRest(Buzzer buzzer)
 //! \brief Применить ноту мелодии и уведомить callback
 //! \details Устанавливает ARR/CCR под ноту, затем (только для нот,
 //!          не для пауз) вызывает pNoteStartCallback.
-//! \param[in] buzzer Идентификатор зуммера
+//! \param[in] buzzer - идентификатор зуммера
 static void BuzzersDriver_ApplyCurrentNote(Buzzer buzzer)
 {
     BuzzerContext *pContext = &buzzerContexts[buzzer];
@@ -678,7 +704,7 @@ void BuzzersDriver_Error(Buzzer buzzer)
     BuzzersDriver_PlayTone(buzzer, 200u, 300u);
 }
 
-//! \brief Спецзвук «успех» (восходящая мелодия C5–E5–G5)
+//! \brief Спецзвук «успех»
 void BuzzersDriver_Success(Buzzer buzzer)
 {
     static const BuzzerNote successMelody[] =
@@ -689,4 +715,18 @@ void BuzzersDriver_Success(Buzzer buzzer)
     };
 
     BuzzersDriver_PlayMelody(buzzer, successMelody, (uint16_t)(sizeof(successMelody) / sizeof(successMelody[0])));
+}
+
+//! \brief Спецзвук «проигрыш»
+//! \param[in] buzzer - идентификатор зуммера
+void BuzzersDriver_GameOver(Buzzer buzzer)
+{
+    BuzzersDriver_PlayMelody(buzzer, gameOverMelody, GAME_OVER_MELODY_COUNT);
+}
+
+//! \brief Спецзвук «победа»
+//! \param[in] buzzer - идентификатор зуммера
+void BuzzersDriver_GameCompleted(Buzzer buzzer)
+{
+    BuzzersDriver_PlayMelody(buzzer, gameCompletedMelody, GAME_COMPLETED_MELODY_COUNT);
 }

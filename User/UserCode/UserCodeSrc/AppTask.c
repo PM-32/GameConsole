@@ -114,6 +114,8 @@ static void AppTask_Task(void *pvParameters)
                     // Сохранение последней запущенной игры
                     LastGameState_SetLastGameState(currentState);
 
+                    SyncPeriphery_Click(EFFECT_OFF);
+
                     // Переход в меню паузы
                     ChangeState(APP_STATE_PAUSE);
 

@@ -1,18 +1,16 @@
 #include <stdint.h>
 
-#include "ButtonsDriver.h"
 #include "BuzzersDriver.h"
 #include "GameCompletedWidget.h"
 #include "GameGenerationCommon.h"
 #include "GameOverWidget.h"
+#include "GamePhaseCommonEffects.h"
 #include "Lcd1602Driver.h"
-#include "LedsDriver.h"
 #include "LedsEffects.h"
 #include "LevelCompleteWidget.h"
 #include "RepeatGame.h"
 #include "RepeatLevelGeneration.h"
 #include "ResumeGame.h"
-#include "SyncPeriphery.h"
 
 #define MIN_GAME_LEVEL                      1       //!< Минимальный уровень игры
 #define LED_ON_PERIOD_IN_MS                 500     //!< Время, на которое включается светодиод для индикации последовательности, мс
@@ -25,16 +23,6 @@
 #define RESUME_COUNTDOWN_STEP_MS            1000    //!< Шаг обратного отсчета при возобновлении игры, мс
 #define RESUME_COUNTDOWN_TWO_SECONDS_MS     2000    //!< Порог для смены статуса обратного отсчета на "две секунды", мс
 #define RESUME_COUNTDOWN_ONE_SECOND_MS      1000    //!< Порог для смены статуса обратного отсчета на "одну секунду", мс
-
-//! \brief Параметры эффекта проигрыша
-#define GAME_OVER_EFFECT_PERIOD_MS          800u    //!< Период мигания при проигрыше, мс
-#define GAME_OVER_EFFECT_COUNT              3u      //!< Количество вспышек при проигрыше
-
-//! \brief Количество нот в мелодии проигрыша
-#define GAME_OVER_MELODY_COUNT      (sizeof(gameOverMelody) / sizeof(gameOverMelody[0]))
-
-//! \brief Количество нот в мелодии победы
-#define GAME_COMPLETED_MELODY_COUNT (sizeof(gameCompletedMelody) / sizeof(gameCompletedMelody[0]))
 
 //! \brief Подсостояния фазы показа последовательности
 typedef enum
@@ -107,26 +95,6 @@ static const LedState ledsColors[LEDS_QUANTITY] =
     { .green = 255, .red = 255, .blue = 0   }   //!< Желтый цвет
 };
 
-//! \brief Мелодия проигрыша (нисходящая)
-static const BuzzerNote gameOverMelody[] =
-{
-    { 392u, 200u },   //!< Нота G4
-    { 349u, 200u },   //!< Нота F4
-    { 311u, 200u },   //!< Нота D#4
-    { 262u, 400u }    //!< Нота C4 (длинная)
-};
-
-//! \brief Мелодия победы (восходящая фанфара)
-static const BuzzerNote gameCompletedMelody[] =
-{
-    { 523u,  150u },  //!< Нота C5
-    { 659u,  150u },  //!< Нота E5
-    { 784u,  150u },  //!< Нота G5
-    { 1047u, 300u },  //!< Нота C6 (длинная)
-    { 784u,  150u },  //!< Нота G5
-    { 1047u, 400u }   //!< Нота C6 (длинная)
-};
-
 //! Строки для вывода на экран в ходе игры
 static const char *gameText[] =
 {
@@ -180,67 +148,13 @@ static void ShowSequence_StopElement(void)
     BuzzersDriver_Stop(buzzer);
 }
 
-//! \brief Запуск светового эффекта проигрыша (красное мигание)
-static void StartGameOverEffect(void)
-{
-    LedsEffectsParams params = { 0 };
-
-    params.type       = LEDS_EFFECTS_BLINK;
-    params.priority   = LEDS_EFFECTS_PRIORITY_HIGH;
-    params.colorMode  = LEDS_EFFECTS_COLOR_SOLID;
-    params.red1       = 255u;
-    params.green1     = 0u;
-    params.blue1      = 0u;
-    params.durationMs = 0u;
-    params.periodMs   = GAME_OVER_EFFECT_PERIOD_MS;
-    params.count      = GAME_OVER_EFFECT_COUNT;
-
-    LedsEffects_Start(&params);
-}
-
-//! \brief Запуск светового эффекта завершения уровня (зелёное заполнение)
-static void StartLevelCompleteEffect(void)
-{
-    LedsEffectsParams params = { 0 };
-
-    params.type       = LEDS_EFFECTS_PROGRESS;
-    params.priority   = LEDS_EFFECTS_PRIORITY_NORMAL;
-    params.colorMode  = LEDS_EFFECTS_COLOR_SOLID;
-    params.red1       = 0u;
-    params.green1     = 255u;
-    params.blue1      = 0u;
-    params.durationMs = LEVEL_COMPLETE_DELAY_MS;
-    params.periodMs   = 0u;
-    params.count      = 0u;
-
-    LedsEffects_Start(&params);
-}
-
-//! \brief Запуск светового эффекта победы (мерцание искр)
-static void StartGameCompletedEffect(void)
-{
-    LedsEffectsParams params = { 0 };
-
-    params.type       = LEDS_EFFECTS_COLOR_SET;
-    params.priority   = LEDS_EFFECTS_PRIORITY_HIGH;
-    params.colorMode  = LEDS_EFFECTS_COLOR_SOLID;   // игнорируется
-    params.durationMs = 0u;
-    params.periodMs   = 0u;      // 0 → LEDS_EFFECTS_DEFAULT_COLOR_SET_PERIOD_MS (200)
-    params.count      = 0u;
-
-    LedsEffects_Start(&params);
-}
-
 //! \brief Инициализация игры
 static void InitRepeatGame(void)
 {
-    LedsEffects_StopAll();
+    GamePhaseCommonEffects_Init();
 
     LedsDriver_Clear();
     LedsDriver_Show();
-
-    BuzzersDriver_StopAll();
-    SyncPeriphery_StopAllFlashes();
 
     isNeedDisplayRendering = 1;
 
@@ -468,6 +382,15 @@ static AppState RepeatGameUpdate(uint32_t deltaMs)
                 showSequenceSubPhase = (ShowSequenceSubPhase)gameSaveContext.showSequenceSubPhase;
                 pendingPhaseAfterEnter = (GamePhase)gameSaveContext.pendingPhaseAfterEnter;
 
+                // Перезапуск эффектов и мелодий в
+                // фазах завершения/проигрыша/победы
+                if ((PHASE_GAME_OVER == gamePhase) ||
+                    (PHASE_GAME_COMPLETED == gamePhase) ||
+                    (PHASE_GAME_LEVEL_COMPLETED == gamePhase))
+                {
+                    isTimerActive = 0u;
+                }
+
                 // Сброс отсчета
                 coundownStatus = COUNTDOWN_THREE_SECONDS;
 
@@ -497,8 +420,7 @@ static AppState RepeatGameUpdate(uint32_t deltaMs)
                 BuzzersDriver_Stop(buzzer);
 
                 // Отклик "Успех"
-                BuzzersDriver_Success(buzzer);
-                StartLevelCompleteEffect();
+                GamePhaseCommonEffects_LevelCompleted(LEVEL_COMPLETE_DELAY_MS);
             }
 
             timerRemainingMs -= (int16_t)deltaMs;
@@ -532,9 +454,7 @@ static AppState RepeatGameUpdate(uint32_t deltaMs)
             {
                 isTimerActive = 1u;
 
-                StartGameOverEffect();
-
-                BuzzersDriver_PlayMelody(buzzer, gameOverMelody, GAME_OVER_MELODY_COUNT);
+                GamePhaseCommonEffects_GameOver();
             }
 
             break;
@@ -546,9 +466,7 @@ static AppState RepeatGameUpdate(uint32_t deltaMs)
             {
                 isTimerActive = 1u;
 
-                StartGameCompletedEffect();
-
-                BuzzersDriver_PlayMelody(buzzer, gameCompletedMelody, GAME_COMPLETED_MELODY_COUNT);
+                GamePhaseCommonEffects_GameCompleted();
             }
 
             break;
@@ -686,16 +604,6 @@ static void SyncLedAndBuzzerInEnterSequencePhase(Buttons button)
     BuzzersDriver_PlayTone(buzzer, notesFrequencies[ledIndex], LED_ON_PERIOD_IN_MS);
 }
 
-//! \brief Проигрывание клика навигации,
-//!        если мелодия на большом зуммере не активна
-static void PlayNavigationClick(void)
-{
-    if (0u == BuzzersDriver_IsPlaying(buzzer))
-    {
-        SyncPeriphery_Click(EFFECT_OFF);
-    }
-}
-
 //! \brief Обработка нажатий на кнопку в игре
 //! \param[in] button - текущая кнопка
 //! \param[in] event - состояние кнопки
@@ -813,7 +721,7 @@ static AppState RepeatGameButtonsProcessing(Buttons button, ButtonsDriverEvent e
             {
                 case UP_BUTTON:
                 {
-                    PlayNavigationClick();
+                    GamePhaseCommonEffects_NavigationClick();
 
                     if (1u == gameOverItemIndex)
                     {
@@ -827,7 +735,7 @@ static AppState RepeatGameButtonsProcessing(Buttons button, ButtonsDriverEvent e
 
                 case DOWN_BUTTON:
                 {
-                    PlayNavigationClick();
+                    GamePhaseCommonEffects_NavigationClick();
 
                     if (0u == gameOverItemIndex)
                     {
@@ -854,7 +762,7 @@ static AppState RepeatGameButtonsProcessing(Buttons button, ButtonsDriverEvent e
                         // Выход в меню выбора игр
                         nextState = APP_STATE_GAME_SELECT;
 
-                        PlayNavigationClick();
+                        GamePhaseCommonEffects_NavigationClick();
                     }
 
                     break;
@@ -875,7 +783,7 @@ static AppState RepeatGameButtonsProcessing(Buttons button, ButtonsDriverEvent e
             {
                 case UP_BUTTON:
                 {
-                    PlayNavigationClick();
+                    GamePhaseCommonEffects_NavigationClick();
 
                     if (1u == gameCompletedItemIndex)
                     {
@@ -889,7 +797,7 @@ static AppState RepeatGameButtonsProcessing(Buttons button, ButtonsDriverEvent e
 
                 case DOWN_BUTTON:
                 {
-                    PlayNavigationClick();
+                    GamePhaseCommonEffects_NavigationClick();
 
                     if (0u == gameCompletedItemIndex)
                     {
@@ -916,7 +824,7 @@ static AppState RepeatGameButtonsProcessing(Buttons button, ButtonsDriverEvent e
                         // Выход в меню выбора игр
                         nextState = APP_STATE_GAME_SELECT;
 
-                        PlayNavigationClick();
+                        GamePhaseCommonEffects_NavigationClick();
                     }
 
                     break;

@@ -8,7 +8,7 @@ extern "C"
 
 #include <stdint.h>
 
-#define MAX_GAME_LEVEL                          100         //!< Максимальный уровень игры
+#define MAX_GAME_LEVEL                          3         //!< Максимальный уровень игры
 #define DIFFICULTY_LEVELS_QUANTITY_MINUS_ONE    (DIFFICULTY_LEVELS_QUANTITY - 1)    //!< Количество уровней сложности минус 1
 
 //! \brief Уровень сложности игры
