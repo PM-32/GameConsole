@@ -193,7 +193,7 @@ static void RenderGameScore(uint8_t score)
     const char *record = "   РЕКОРД:";
 
     // Размер строки "Рекорд" при выводе на дисплей
-    const uint8_t sizeOfRecord = 10;
+    const uint8_t sizeOfRecord = Lcd1602Driver_GetDisplayLength(record);
 
     Lcd1602Driver_Clear();
 

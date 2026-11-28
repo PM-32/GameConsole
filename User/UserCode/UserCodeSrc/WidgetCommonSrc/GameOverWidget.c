@@ -23,7 +23,7 @@ void GameOverWidget_RenderScreen(uint8_t selectedItemIndex, uint8_t level)
         Lcd1602Driver_PrintCyrillicAt(LCD1602_ROW_1, 0, gameOverItemsNames[0]);
 
         // Размер строки "ПРОВАЛ..."
-        const uint8_t sizeOfFail = 12;
+        const uint8_t sizeOfFail = Lcd1602Driver_GetDisplayLength(gameOverItemsNames[0]);
 
         // Вывод уровня игры, на котором завершилась игра
 

@@ -18,7 +18,7 @@ void LevelCompleteWidget_RenderScreen(uint8_t nextLevel)
     Lcd1602Driver_PrintCyrillicAt(LCD1602_ROW_2, 0, levelCompleteItemsNames[1]);
 
     // Размер строки "ОК" с курсором
-    const uint8_t sizeOfOk = 9;
+    const uint8_t sizeOfOk = Lcd1602Driver_GetDisplayLength(levelCompleteItemsNames[1]);
 
     Lcd1602Driver_SetCursor(LCD1602_ROW_2, sizeOfOk);
     Lcd1602Driver_PrintNumber((int32_t)nextLevel);
