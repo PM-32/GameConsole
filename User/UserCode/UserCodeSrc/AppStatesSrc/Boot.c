@@ -30,9 +30,9 @@ static void BootInit(AppState previousState)
     params.type       = LEDS_EFFECTS_PROGRESS;
     params.priority   = LEDS_EFFECTS_PRIORITY_HIGH;
     params.colorMode  = LEDS_EFFECTS_COLOR_SOLID;
-    params.red1       = 0u;
-    params.green1     = 255u;   // Зеленый цвет
-    params.blue1      = 0u;
+    params.red1       = 148u;
+    params.green1     = 0u;
+    params.blue1      = 211u;
     params.durationMs = 1500u;  // 1.5 секунды на заполнение
     params.periodMs   = 0u;
     params.count      = 0u;
