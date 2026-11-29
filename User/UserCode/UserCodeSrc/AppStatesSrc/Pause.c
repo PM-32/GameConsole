@@ -168,6 +168,8 @@ static AppState PauseButtonsProcessing(Buttons button, ButtonsDriverEvent event)
 
         case ESC_BUTTON:
         {
+            SyncPeriphery_Click(EFFECT_OFF);
+
             // Возвращение в последнюю запущенную игру
             nextState = LastGameState_GetLastGameState();
 
