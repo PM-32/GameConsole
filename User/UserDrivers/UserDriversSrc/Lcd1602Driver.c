@@ -6,6 +6,9 @@
 
 #include "Lcd1602Driver.h"
 
+//! Таймаут операций I2C для LCD1602, мс
+#define LCD1602_I2C_TIMEOUT_MS    100u
+
 //! Адреса PCF8574 (7-битные), перебираемые при инициализации
 #define LCD1602_I2C_ADDRESS_1     0x27u
 #define LCD1602_I2C_ADDRESS_2     0x3Fu
@@ -226,7 +229,7 @@ static const CyrillicMap lcd1602CyrillicMap[] =
 //! \param[in] rs   - состояние линии RS (0 - команда, 1 - данные)
 //! \param[in] e    - состояние линии E (0 или 1)
 //! \return Байт для записи в PCF8574
-static uint8_t Lcd1602_FormByte(uint8_t data, uint8_t rs, uint8_t e)
+static uint8_t FormByte(uint8_t data, uint8_t rs, uint8_t e)
 {
     uint8_t result = 0u;
 
@@ -252,7 +255,7 @@ static uint8_t Lcd1602_FormByte(uint8_t data, uint8_t rs, uint8_t e)
 //! \return Статус операции
 //! \note   lcd1602I2cAddress хранится уже сдвинутым влево на 1
 //!         (в формате, ожидаемом HAL_I2C_Master_Transmit).
-static Lcd1602Status Lcd1602_WriteByte(uint8_t value)
+static Lcd1602Status WriteByte(uint8_t value)
 {
     HAL_StatusTypeDef halStatus = HAL_OK;
 
@@ -276,12 +279,12 @@ static Lcd1602Status Lcd1602_WriteByte(uint8_t value)
 //! \param[in] data - данные (младшие 4 бита)
 //! \param[in] rs   - состояние линии RS
 //! \return Статус операции
-static Lcd1602Status Lcd1602_PulseEnable(uint8_t data, uint8_t rs)
+static Lcd1602Status PulseEnable(uint8_t data, uint8_t rs)
 {
     Lcd1602Status status = LCD1602_OK;
 
     // E = 1
-    status = Lcd1602_WriteByte(Lcd1602_FormByte(data, rs, 1u));
+    status = WriteByte(FormByte(data, rs, 1u));
 
     if (status != LCD1602_OK)
     {
@@ -289,7 +292,7 @@ static Lcd1602Status Lcd1602_PulseEnable(uint8_t data, uint8_t rs)
     }
 
     // E = 0
-    status = Lcd1602_WriteByte(Lcd1602_FormByte(data, rs, 0u));
+    status = WriteByte(FormByte(data, rs, 0u));
 
     return status;
 }
@@ -298,20 +301,20 @@ static Lcd1602Status Lcd1602_PulseEnable(uint8_t data, uint8_t rs)
 //! \param[in] data - данные (младшие 4 бита)
 //! \param[in] rs   - состояние линии RS
 //! \return Статус операции
-static Lcd1602Status Lcd1602_WriteNibble(uint8_t data, uint8_t rs)
+static Lcd1602Status WriteNibble(uint8_t data, uint8_t rs)
 {
-    return Lcd1602_PulseEnable(data & 0x0Fu, rs);
+    return PulseEnable(data & 0x0Fu, rs);
 }
 
 //! \brief  Отправка байта команды в LCD (два полубайта)
 //! \param[in] command - команда
 //! \return Статус операции
-static Lcd1602Status Lcd1602_WriteCommand(uint8_t command)
+static Lcd1602Status WriteCommand(uint8_t command)
 {
     Lcd1602Status status = LCD1602_OK;
 
     // Старший полубайт
-    status = Lcd1602_WriteNibble((command >> 4) & 0x0Fu, 0u);
+    status = WriteNibble((command >> 4) & 0x0Fu, 0u);
 
     if (status != LCD1602_OK)
     {
@@ -319,7 +322,7 @@ static Lcd1602Status Lcd1602_WriteCommand(uint8_t command)
     }
 
     // Младший полубайт
-    status = Lcd1602_WriteNibble(command & 0x0Fu, 0u);
+    status = WriteNibble(command & 0x0Fu, 0u);
 
     return status;
 }
@@ -327,12 +330,12 @@ static Lcd1602Status Lcd1602_WriteCommand(uint8_t command)
 //! \brief  Отправка байта данных в LCD (два полубайта)
 //! \param[in] data - данные
 //! \return Статус операции
-static Lcd1602Status Lcd1602_WriteData(uint8_t data)
+static Lcd1602Status WriteData(uint8_t data)
 {
     Lcd1602Status status = LCD1602_OK;
 
     // Старший полубайт
-    status = Lcd1602_WriteNibble((data >> 4) & 0x0Fu, 1u);
+    status = WriteNibble((data >> 4) & 0x0Fu, 1u);
 
     if (status != LCD1602_OK)
     {
@@ -340,7 +343,7 @@ static Lcd1602Status Lcd1602_WriteData(uint8_t data)
     }
 
     // Младший полубайт
-    status = Lcd1602_WriteNibble(data & 0x0Fu, 1u);
+    status = WriteNibble(data & 0x0Fu, 1u);
 
     return status;
 }
@@ -349,7 +352,7 @@ static Lcd1602Status Lcd1602_WriteData(uint8_t data)
 //! \return Сдвинутый адрес (для HAL) или 0, если не найден
 //! \note   Возвращаемый адрес уже сдвинут влево на 1 и может
 //!         напрямую передаваться в HAL_I2C_* функции.
-static uint16_t Lcd1602_FindI2cAddress(void)
+static uint16_t FindI2cAddress(void)
 {
     static const uint8_t addresses[LCD1602_I2C_ADDRESS_COUNT] =
     {
@@ -380,14 +383,14 @@ static uint16_t Lcd1602_FindI2cAddress(void)
 
 //! \brief  Инициализация HD44780 в 4-битном режиме
 //! \return Статус операции
-static Lcd1602Status Lcd1602_InitHd44780(void)
+static Lcd1602Status InitHd44780(void)
 {
     Lcd1602Status status = LCD1602_OK;
 
     HAL_Delay(LCD1602_INIT_DELAY_MS);
 
     // Перевод в 4-битный режим (три попытки)
-    status = Lcd1602_WriteNibble(0x03u, 0u);
+    status = WriteNibble(0x03u, 0u);
 
     if (status != LCD1602_OK)
     {
@@ -396,7 +399,7 @@ static Lcd1602Status Lcd1602_InitHd44780(void)
 
     HAL_Delay(5u);
 
-    status = Lcd1602_WriteNibble(0x03u, 0u);
+    status = WriteNibble(0x03u, 0u);
 
     if (status != LCD1602_OK)
     {
@@ -405,7 +408,7 @@ static Lcd1602Status Lcd1602_InitHd44780(void)
 
     HAL_Delay(1u);
 
-    status = Lcd1602_WriteNibble(0x03u, 0u);
+    status = WriteNibble(0x03u, 0u);
 
     if (status != LCD1602_OK)
     {
@@ -414,7 +417,7 @@ static Lcd1602Status Lcd1602_InitHd44780(void)
 
     HAL_Delay(1u);
 
-    status = Lcd1602_WriteNibble(0x02u, 0u);
+    status = WriteNibble(0x02u, 0u);
 
     if (status != LCD1602_OK)
     {
@@ -424,7 +427,7 @@ static Lcd1602Status Lcd1602_InitHd44780(void)
     HAL_Delay(1u);
 
     // Function Set: 4-бит, 2 строки, 5x8
-    status = Lcd1602_WriteCommand(LCD1602_CMD_FUNCTION_SET);
+    status = WriteCommand(LCD1602_CMD_FUNCTION_SET);
 
     if (status != LCD1602_OK)
     {
@@ -434,7 +437,7 @@ static Lcd1602Status Lcd1602_InitHd44780(void)
     HAL_Delay(1u);
 
     // Display Off
-    status = Lcd1602_WriteCommand(LCD1602_CMD_DISPLAY_OFF);
+    status = WriteCommand(LCD1602_CMD_DISPLAY_OFF);
 
     if (status != LCD1602_OK)
     {
@@ -444,7 +447,7 @@ static Lcd1602Status Lcd1602_InitHd44780(void)
     HAL_Delay(1u);
 
     // Clear Display
-    status = Lcd1602_WriteCommand(LCD1602_CMD_CLEAR);
+    status = WriteCommand(LCD1602_CMD_CLEAR);
 
     if (status != LCD1602_OK)
     {
@@ -454,7 +457,7 @@ static Lcd1602Status Lcd1602_InitHd44780(void)
     HAL_Delay(LCD1602_CLEAR_DELAY_MS);
 
     // Entry Mode Set
-    status = Lcd1602_WriteCommand(LCD1602_CMD_ENTRY_MODE);
+    status = WriteCommand(LCD1602_CMD_ENTRY_MODE);
 
     if (status != LCD1602_OK)
     {
@@ -464,7 +467,7 @@ static Lcd1602Status Lcd1602_InitHd44780(void)
     HAL_Delay(1u);
 
     // Display On
-    status = Lcd1602_WriteCommand(LCD1602_CMD_DISPLAY_ON);
+    status = WriteCommand(LCD1602_CMD_DISPLAY_ON);
 
     if (status != LCD1602_OK)
     {
@@ -478,14 +481,14 @@ static Lcd1602Status Lcd1602_InitHd44780(void)
 
 //! \brief  Загрузка кириллических букв в CGRAM
 //! \return Статус операции
-static Lcd1602Status Lcd1602_LoadCyrillicToCgram(void)
+static Lcd1602Status LoadCyrillicToCgram(void)
 {
     Lcd1602Status status = LCD1602_OK;
 
     for (uint8_t slot = 0u; slot < LCD1602_CYRILLIC_CHARS_COUNT; slot++)
     {
         // Установка адреса CGRAM: слот * 8
-        status = Lcd1602_WriteCommand(LCD1602_CMD_SET_CGRAM | (uint8_t)(slot << 3u));
+        status = WriteCommand(LCD1602_CMD_SET_CGRAM | (uint8_t)(slot << 3u));
 
         if (status != LCD1602_OK)
         {
@@ -495,7 +498,7 @@ static Lcd1602Status Lcd1602_LoadCyrillicToCgram(void)
         // Запись 8 байт битмапа
         for (uint8_t row = 0u; row < 8u; row++)
         {
-            status = Lcd1602_WriteData(lcd1602CyrillicBitmaps[slot][row]);
+            status = WriteData(lcd1602CyrillicBitmaps[slot][row]);
 
             if (status != LCD1602_OK)
             {
@@ -510,7 +513,7 @@ static Lcd1602Status Lcd1602_LoadCyrillicToCgram(void)
 //! \brief  Преобразование числа в строку
 //! \param[in] number - число
 //! \return Указатель на статический буфер с результатом
-static const char * Lcd1602_NumberToString(int32_t number)
+static const char * NumberToString(int32_t number)
 {
     uint8_t index = 0u;
     uint8_t isNegative = 0u;
@@ -568,14 +571,14 @@ static const char * Lcd1602_NumberToString(int32_t number)
 //! \param[in] symbol - код символа
 //! \param[in] pCol   - указатель на текущий столбец (обновляется)
 //! \return 1, если символ выведен; 0, если достигнут конец строки
-static uint8_t Lcd1602_PrintCharBounded(char symbol, uint8_t *pCol)
+static uint8_t PrintCharBounded(char symbol, uint8_t *pCol)
 {
     if (*pCol >= LCD1602_COLS)
     {
         return 0u;
     }
 
-    Lcd1602_WriteData((uint8_t)symbol);
+    WriteData((uint8_t)symbol);
 
     (*pCol)++;
 
@@ -586,7 +589,7 @@ static uint8_t Lcd1602_PrintCharBounded(char symbol, uint8_t *pCol)
 //! \param[in]  pText  - указатель на строку
 //! \param[out] pCode  - код символа
 //! \return Количество байт, занимаемых символом (1..3), или 0 при ошибке
-static uint8_t Lcd1602_DecodeUtf8(const char *pText, uint16_t *pCode)
+static uint8_t DecodeUtf8(const char *pText, uint16_t *pCode)
 {
     const uint8_t *pBytes = (const uint8_t *)pText;
 
@@ -638,7 +641,7 @@ static uint8_t Lcd1602_DecodeUtf8(const char *pText, uint16_t *pCode)
 //! \param[in]  utf8Code - UTF-8 код буквы
 //! \param[out] pResult  - код для LCD
 //! \return 1, если найдено; 0, если не найдено
-static uint8_t Lcd1602_FindCyrillic(uint16_t utf8Code, uint8_t *pResult)
+static uint8_t FindCyrillic(uint16_t utf8Code, uint8_t *pResult)
 {
     for (uint8_t index = 0u; index < LCD1602_CYRILLIC_MAP_SIZE; index++)
     {
@@ -659,9 +662,9 @@ static uint8_t Lcd1602_FindCyrillic(uint16_t utf8Code, uint8_t *pResult)
 //! \note   Жёсткий лимит - LCD1602_DDRAM_TOTAL_CELLS (32) символа.
 //!         Если maxCol == 0, действует только жёсткий лимит.
 //!         Если maxCol > 0, действует минимум из maxCol и жёсткого лимита.
-static void Lcd1602_PrintCyrillicInternal(const char *pText,
-                                          uint8_t *pCurrentCol,
-                                          uint8_t maxCol)
+static void PrintCyrillicInternal(const char *pText,
+                                  uint8_t *pCurrentCol,
+                                  uint8_t maxCol)
 {
     uint16_t code = 0u;
     uint8_t bytesCount = 0u;
@@ -681,7 +684,7 @@ static void Lcd1602_PrintCyrillicInternal(const char *pText,
             break;
         }
 
-        bytesCount = Lcd1602_DecodeUtf8(pText, &code);
+        bytesCount = DecodeUtf8(pText, &code);
 
         if (bytesCount == 0u)
         {
@@ -700,21 +703,21 @@ static void Lcd1602_PrintCyrillicInternal(const char *pText,
         if (code < 0x80u)
         {
             // ASCII - выводим как есть
-            Lcd1602_WriteData((uint8_t)code);
+            WriteData((uint8_t)code);
             (*pCurrentCol)++;
         }
         else
         {
             // Кириллица - поиск в таблице
-            if (Lcd1602_FindCyrillic(code, &lcdCode) != 0u)
+            if (FindCyrillic(code, &lcdCode) != 0u)
             {
-                Lcd1602_WriteData(lcdCode);
+                WriteData(lcdCode);
                 (*pCurrentCol)++;
             }
             else
             {
                 // Неподдерживаемая буква - '?'
-                Lcd1602_WriteData((uint8_t)'?');
+                WriteData((uint8_t)'?');
                 (*pCurrentCol)++;
             }
         }
@@ -735,14 +738,14 @@ Lcd1602Status Lcd1602Driver_Init(void)
 
     lcd1602BacklightState = LCD1602_BIT_BACKLIGHT;
 
-    lcd1602I2cAddress = Lcd1602_FindI2cAddress();
+    lcd1602I2cAddress = FindI2cAddress();
 
     if (lcd1602I2cAddress == 0u)
     {
         return LCD1602_ERROR_NOT_FOUND;
     }
 
-    status = Lcd1602_InitHd44780();
+    status = InitHd44780();
 
     if (status != LCD1602_OK)
     {
@@ -750,7 +753,7 @@ Lcd1602Status Lcd1602Driver_Init(void)
     }
 
 #if (LCD1602_LANGUAGE_CYRILLIC == 1)
-    status = Lcd1602_LoadCyrillicToCgram();
+    status = LoadCyrillicToCgram();
 
     if (status != LCD1602_OK)
     {
@@ -758,7 +761,7 @@ Lcd1602Status Lcd1602Driver_Init(void)
     }
 #endif
 
-    status = Lcd1602_WriteCommand(LCD1602_CMD_CLEAR);
+    status = WriteCommand(LCD1602_CMD_CLEAR);
 
     if (status != LCD1602_OK)
     {
@@ -793,7 +796,7 @@ void Lcd1602Driver_Print(const char *pText)
             break;
         }
 
-        Lcd1602_WriteData((uint8_t)(*pText));
+        WriteData((uint8_t)(*pText));
         pText++;
         printedCount++;
     }
@@ -825,7 +828,7 @@ void Lcd1602Driver_PrintAt(uint8_t row, uint8_t col, const char *pText)
 
     while (*pText != '\0')
     {
-        if (Lcd1602_PrintCharBounded(*pText, &currentCol) == 0u)
+        if (PrintCharBounded(*pText, &currentCol) == 0u)
         {
             break;
         }
@@ -843,7 +846,7 @@ void Lcd1602Driver_PutChar(char symbol)
         return;
     }
 
-    Lcd1602_WriteData((uint8_t)symbol);
+    WriteData((uint8_t)symbol);
 }
 
 //! \brief  Вывод целого числа со знаком
@@ -857,7 +860,7 @@ void Lcd1602Driver_PrintNumber(int32_t number)
         return;
     }
 
-    pString = Lcd1602_NumberToString(number);
+    pString = NumberToString(number);
 
     Lcd1602Driver_Print(pString);
 }
@@ -877,7 +880,7 @@ void Lcd1602Driver_PrintNumberPadded(int32_t number, uint8_t width)
         return;
     }
 
-    pString = Lcd1602_NumberToString(number);
+    pString = NumberToString(number);
 
     length = (uint8_t)strlen(pString);
 
@@ -925,7 +928,7 @@ void Lcd1602Driver_PrintCyrillic(const char *pText)
     }
 
     // maxCol = 0: действует только жёсткий лимит DDRAM
-    Lcd1602_PrintCyrillicInternal(pText, &currentCol, 0u);
+    PrintCyrillicInternal(pText, &currentCol, 0u);
 }
 
 //! \brief  Вывод строки в кодировке UTF-8 с поддержкой кириллицы
@@ -953,7 +956,7 @@ void Lcd1602Driver_PrintCyrillicAt(uint8_t row, uint8_t col, const char *pText)
 
     currentCol = col;
 
-    Lcd1602_PrintCyrillicInternal(pText, &currentCol, LCD1602_COLS);
+    PrintCyrillicInternal(pText, &currentCol, LCD1602_COLS);
 }
 
 //! \brief  Отрисовка строки на дисплее LCD1602 с опциональным курсором
@@ -980,16 +983,62 @@ Lcd1602Status Lcd1602Driver_RenderLine(uint8_t rowIndex, const char *pText, uint
 
     // Вывод текста с обрезкой по границе строки
     uint8_t currentCol = LCD1602_CURSOR_TAB;
-    Lcd1602_PrintCyrillicInternal(pText, &currentCol, LCD1602_COLS);
+    PrintCyrillicInternal(pText, &currentCol, LCD1602_COLS);
 
     // Заполнение оставшегося места пробелами
     while (currentCol < LCD1602_COLS)
     {
-        Lcd1602_WriteData(LCD1602_SPACE);
+        WriteData(LCD1602_SPACE);
         currentCol++;
     }
 
     return LCD1602_OK;
+}
+
+//! \brief  Расчёт количества знакомест LCD1602 для вывода UTF-8 строки
+uint8_t Lcd1602Driver_GetDisplayLength(const char *pText)
+{
+    uint16_t code = 0u;
+    uint8_t bytesCount = 0u;
+    uint8_t displayLength = 0u;
+
+    if (pText == NULL)
+    {
+        return 0u;
+    }
+
+    while (*pText != '\0')
+    {
+        // Жёсткий лимит DDRAM LCD1602
+        if (displayLength >= LCD1602_DDRAM_TOTAL_CELLS)
+        {
+            break;
+        }
+
+        bytesCount = DecodeUtf8(pText, &code);
+
+        if (bytesCount == 0u)
+        {
+            // Некорректная последовательность - пропускаем байт
+            pText++;
+            continue;
+        }
+
+        // Управляющие символы не занимают знакомест
+        if ((code == (uint16_t)'\n') || (code == (uint16_t)'\r'))
+        {
+            pText += bytesCount;
+            continue;
+        }
+
+        // Любой выводимый символ (ASCII, поддерживаемая кириллица,
+        // неподдерживаемая буква как '?') занимает 1 знакоместо
+        displayLength++;
+
+        pText += bytesCount;
+    }
+
+    return displayLength;
 }
 
 //! \brief  Очистка экрана и установка курсора в (0, 0)
@@ -1000,7 +1049,7 @@ void Lcd1602Driver_Clear(void)
         return;
     }
 
-    Lcd1602_WriteCommand(LCD1602_CMD_CLEAR);
+    WriteCommand(LCD1602_CMD_CLEAR);
 
     HAL_Delay(LCD1602_CLEAR_DELAY_MS);
 }
@@ -1032,7 +1081,7 @@ void Lcd1602Driver_SetCursor(uint8_t row, uint8_t col)
         address = LCD1602_DDRAM_ROW1_OFFSET + col;
     }
 
-    Lcd1602_WriteCommand(LCD1602_CMD_SET_DDRAM | address);
+    WriteCommand(LCD1602_CMD_SET_DDRAM | address);
 }
 
 //! \brief  Установка курсора в (0, 0)
@@ -1043,7 +1092,7 @@ void Lcd1602Driver_Home(void)
         return;
     }
 
-    Lcd1602_WriteCommand(LCD1602_CMD_HOME);
+    WriteCommand(LCD1602_CMD_HOME);
 
     HAL_Delay(LCD1602_HOME_DELAY_MS);
 }
@@ -1056,7 +1105,7 @@ void Lcd1602Driver_DisplayOn(void)
         return;
     }
 
-    Lcd1602_WriteCommand(LCD1602_CMD_DISPLAY_ON);
+    WriteCommand(LCD1602_CMD_DISPLAY_ON);
 }
 
 //! \brief  Выключение дисплея
@@ -1067,7 +1116,7 @@ void Lcd1602Driver_DisplayOff(void)
         return;
     }
 
-    Lcd1602_WriteCommand(LCD1602_CMD_DISPLAY_OFF);
+    WriteCommand(LCD1602_CMD_DISPLAY_OFF);
 }
 
 //! \brief  Включение подсветки
@@ -1080,7 +1129,7 @@ void Lcd1602Driver_BacklightOn(void)
 
     lcd1602BacklightState = LCD1602_BIT_BACKLIGHT;
 
-    Lcd1602_WriteByte(Lcd1602_FormByte(0u, 0u, 0u));
+    WriteByte(FormByte(0u, 0u, 0u));
 }
 
 //! \brief  Выключение подсветки
@@ -1093,7 +1142,7 @@ void Lcd1602Driver_BacklightOff(void)
 
     lcd1602BacklightState = 0u;
 
-    Lcd1602_WriteByte(Lcd1602_FormByte(0u, 0u, 0u));
+    WriteByte(FormByte(0u, 0u, 0u));
 }
 
 //! \brief  Загрузка кастомного символа в слот CGRAM
@@ -1117,7 +1166,7 @@ void Lcd1602Driver_LoadCustomChar(uint8_t slot, const uint8_t *pBitmap)
         return;
     }
 
-    status = Lcd1602_WriteCommand(LCD1602_CMD_SET_CGRAM | (uint8_t)(slot << 3u));
+    status = WriteCommand(LCD1602_CMD_SET_CGRAM | (uint8_t)(slot << 3u));
 
     if (status != LCD1602_OK)
     {
@@ -1126,7 +1175,7 @@ void Lcd1602Driver_LoadCustomChar(uint8_t slot, const uint8_t *pBitmap)
 
     for (uint8_t row = 0u; row < 8u; row++)
     {
-        status = Lcd1602_WriteData(pBitmap[row]);
+        status = WriteData(pBitmap[row]);
 
         if (status != LCD1602_OK)
         {
@@ -1150,7 +1199,7 @@ void Lcd1602Driver_PutCustomChar(uint8_t slot)
         return;
     }
 
-    Lcd1602_WriteData(slot);
+    WriteData(slot);
 }
 
 //! \brief  Переход в режим энергосбережения

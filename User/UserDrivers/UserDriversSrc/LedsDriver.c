@@ -87,7 +87,7 @@ static void LedsDriver_FillDmaBuffer(void)
         {
             uint8_t component = pComponents[componentIndex];
 
-            // Масштабирование яркостью
+            // Масштабирование яркости
             component = LedsDriver_ScaleComponent(component);
 
             // Заполнение битов компоненты

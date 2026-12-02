@@ -121,6 +121,15 @@ void Lcd1602Driver_PrintCyrillicAt(uint8_t row, uint8_t col, const char *pText);
 //!         Оставшееся место строки заполняется пробелами.
 Lcd1602Status Lcd1602Driver_RenderLine(uint8_t rowIndex, const char *pText, uint8_t cursorRenderState);
 
+//! \brief  Расчёт количества знакомест LCD1602 для вывода UTF-8 строки
+//! \param[in] pText - указатель на строку UTF-8
+//! \return Количество знакомест (0, если pText == NULL)
+//! \note   Латиница и цифры — 1 знакоместо, кириллица — 1 знакоместо
+//!         (независимо от числа байт UTF-8), неподдерживаемые буквы — 1
+//!         знакоместо ('?'), '\n' и '\r' не учитываются.
+//!         Ограничение сверху — LCD1602_DDRAM_TOTAL_CELLS (32).
+uint8_t Lcd1602Driver_GetDisplayLength(const char *pText);
+
 //! \brief  Очистка экрана и установка курсора в (0, 0)
 void Lcd1602Driver_Clear(void);
 

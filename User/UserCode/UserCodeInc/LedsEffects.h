@@ -22,6 +22,7 @@ extern "C"
 #define LEDS_EFFECTS_DEFAULT_CHASE_PERIOD_MS        1500u   //!< Период погони по умолчанию, мс
 #define LEDS_EFFECTS_DEFAULT_SPARKLE_PERIOD_MS      2000u   //!< Период мерцания по умолчанию, мс
 #define LEDS_EFFECTS_DEFAULT_THEATER_CHASE_PERIOD_MS 1000u  //!< Период театрального пробега по умолчанию, мс
+#define LEDS_EFFECTS_DEFAULT_COLOR_SET_PERIOD_MS    200u    //!< Период переключения цветов из набора по умолчанию, мс
 
 //! \brief Тип светового эффекта
 typedef enum
@@ -37,7 +38,8 @@ typedef enum
     LEDS_EFFECTS_COLOR_CYCLE,       //!< Смена цвета всей ленты (colorMode игнорируется)
     LEDS_EFFECTS_CHASE,             //!< Точка с хвостом
     LEDS_EFFECTS_SPARKLE,           //!< Случайные вспышки
-    LEDS_EFFECTS_THEATER_CHASE      //!< Театральный пробег
+    LEDS_EFFECTS_THEATER_CHASE,     //!< Театральный пробег
+    LEDS_EFFECTS_COLOR_SET          //!< Быстрое переключение цветов из набора (colorMode игнорируется)
 } LedsEffectsType;
 
 //! \brief Приоритет светового эффекта
@@ -49,9 +51,9 @@ typedef enum
 } LedsEffectsPriority;
 
 //! \brief Режим выбора цвета
-//! \note Для LEDS_EFFECTS_RAINBOW и LEDS_EFFECTS_COLOR_CYCLE
-//!       (типов эффектов) поле colorMode игнорируется — эти эффекты
-//!       сами управляют цветом.
+//! \note Для LEDS_EFFECTS_RAINBOW, LEDS_EFFECTS_COLOR_CYCLE
+//!       и LEDS_EFFECTS_COLOR_SET (типов эффектов) поле colorMode
+//!       игнорируется — эти эффекты сами управляют цветом.
 //! \note Имена в этом перечислении отличаются от имён типов эффектов
 //!       префиксом COLOR_MODE_ для избежания конфликта идентификаторов
 //!       в общем пространстве имён C.

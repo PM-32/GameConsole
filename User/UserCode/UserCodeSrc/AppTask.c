@@ -5,6 +5,7 @@
 #include "AppTask.h"
 #include "Boot.h"
 #include "ButtonsDriver.h"
+#include "GamesCommon.h"
 #include "GameSelection.h"
 #include "Info.h"
 #include "LastGameState.h"
@@ -13,6 +14,7 @@
 #include "MainMenu.h"
 #include "Pause.h"
 #include "Records.h"
+#include "RepeatGame.h"
 #include "SettingsMenu.h"
 #include "SyncPeriphery.h"
 
@@ -25,6 +27,8 @@ static const AppScreen * screenTable[APP_STATES_QUANTITY] = { 0 };  //!< Воз�
 static AppState currentState = APP_STATE_BOOT;                      //!< Текущее состояние работы приложения
 static const AppScreen *currentScreen = NULL;                       //!< Указатель на текущее состояние работы приложения
 static uint8_t previousActivity = 0u;                               //!< Флаг предыдущей активности ленты
+
+static uint8_t gamesDifficultyBitMask = 0;   //!< Временная маска сложности игр (для отладки). Позже будет читаться из настроек.
 
 //! \brief Смена экрана
 //! \param[in] pNewScreen - указатель на структуру с новым экраном
@@ -113,6 +117,8 @@ static void AppTask_Task(void *pvParameters)
                     // Сохранение последней запущенной игры
                     LastGameState_SetLastGameState(currentState);
 
+                    SyncPeriphery_Click(EFFECT_OFF);
+
                     // Переход в меню паузы
                     ChangeState(APP_STATE_PAUSE);
 
@@ -148,34 +154,44 @@ static void AppTask_Task(void *pvParameters)
         }
 
         // Обновление LED-модулей
-        LedsEffects_Update();
-        SyncPeriphery_Update();
+        if ((NULL != currentScreen) && (0u == currentScreen->ownsLeds))
+        {
+            LedsEffects_Update();
+            SyncPeriphery_Update();
+
+            uint8_t activity = 0u;
+
+            if (0u != SyncPeriphery_HasActiveFlashes())
+            {
+                activity = 1u;
+            }
+
+            if (0u == LedsEffects_IsFinished())
+            {
+                activity = 1u;
+            }
+
+            if ((0u != activity) || (0u != previousActivity))
+            {
+                LedsDriver_Show();
+            }
+
+            previousActivity = activity;
+        }
+        else
+        {
+            // Экран сам управляет LED (ledsState не трогаем),
+            // но гарантируем применение буфера к ленте:
+            // повторяем Show() каждый тик, чтобы не потерять
+            // цвет, если предыдущая передача была занята.
+            LedsDriver_Show();
+        }
 
         // Отрисовка экрана
         if ((NULL != currentScreen) && (NULL != currentScreen->Render))
         {
             currentScreen->Render();
         }
-
-        // Применение к ленте (только при активности)
-        uint8_t activity = 0u;
-
-        if (0u != SyncPeriphery_HasActiveFlashes())
-        {
-            activity = 1u;
-        }
-
-        if (0u == LedsEffects_IsFinished())
-        {
-            activity = 1u;
-        }
-
-        if ((0u != activity) || (0u != previousActivity))
-        {
-            LedsDriver_Show();
-        }
-
-        previousActivity = activity;
 
         // Задержка до следующего тика
         vTaskDelayUntil(&lastWakeTime, pdMS_TO_TICKS(APP_TASK_PERIOD_MS));
@@ -196,6 +212,7 @@ static void ScreenTableInit(void)
     screenTable[APP_STATE_SETTING_BRIGHTNESS] = AppSettingBrightness_GetSettingBrightnessStructPointer(); //!< Меню настройки яркости светодиодов
     screenTable[APP_STATE_SETTING_DIFFICULTY] = AppSettingDiffuculty_GetSettingDiffucultyStructPointer(); //!< Меню настройки сложности игр
     screenTable[APP_STATE_PAUSE]              = Pause_GetPauseStructPointer();                            //!< Пауза
+    screenTable[APP_STATE_GAME_REPEAT]        = RepeatGame_GetRepeatGameStructPointer();                  //!< Игра "Повтор"
 }
 
 //! \brief Создание задачи работы приложения
@@ -215,4 +232,11 @@ BaseType_t AppTask_CreateTask(void)
                                     APP_TASK_PRIORITY, NULL);
 
     return result;
+}
+
+//! \brief Получение временной маски сложности игр
+//! \return Битовая маска сложности (биты из GamesCommon.h)
+uint8_t AppTask_GetGamesDifficultyBitMask(void)
+{
+    return gamesDifficultyBitMask;
 }

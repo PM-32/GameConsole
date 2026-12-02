@@ -6,8 +6,9 @@ extern "C"
 {
 #endif
 
-#include "tim.h"
+#include "adc.h"
 #include "i2c.h"
+#include "tim.h"
 
 #define TIM_BUZZERS                 TIM1            //!< Таймер для генерации ШИМ-сигнала управления зуммерами
 #define TIM_BUZZERS_HTIM            htim1           //!< Таймер для генерации ШИМ-сигнала управления зуммерами (через htim)
@@ -22,7 +23,8 @@ extern "C"
 #define TIM_PWM_GENERATION_CHANNEL  TIM_CHANNEL_3   //!< Канал таймера для генерации ШИМ-сигнала управления светодиодами WS2812B
 
 #define LCD1602_I2C                 hi2c1           //!< I2C-интерфейс для LCD1602 (PCF8574)
-#define LCD1602_I2C_TIMEOUT_MS      100u            //!< Таймаут операций I2C для LCD1602, мс
+
+#define ADC_NOISE_SOURCE            hadc2           //!< АЦП для измерения шума
 
 #ifdef __cplusplus
 }

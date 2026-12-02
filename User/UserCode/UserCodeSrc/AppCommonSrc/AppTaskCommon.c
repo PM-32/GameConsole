@@ -31,7 +31,7 @@ GameState AppTaskCommon_IsGameState(AppState state)
         (APP_STATE_GAME_MELODY == state) ||
         (APP_STATE_GAME_INTERVAL == state) ||
         (APP_STATE_GAME_MEMORY == state) ||
-        (APP_STATE_GAME_NOTES == state))
+        (APP_STATE_PLAY_NOTES == state))
     {
         return GAME_STATE;
     }

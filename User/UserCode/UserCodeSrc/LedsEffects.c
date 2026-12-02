@@ -10,7 +10,9 @@
 #define RAINBOW_SECTORS_QUANTITY            6u      //!< Количество секторов цветового круга
 #define RAINBOW_SECTOR_SIZE                 (HUE_CIRCLE / RAINBOW_SECTORS_QUANTITY) //!< Размер сектора
 #define RAINBOW_FRACTION_MAX                255u    //!< Максимум дроби внутри сектора
-#define RAINBOW_HUE_STEP                    (HUE_CIRCLE / LEDS_QUANTITY) //!< Шаг оттенка по ленте
+
+#define RAINBOW_HUE_STEP_DEN                3u      //!< Знаменатель шага оттенка по ленте
+#define RAINBOW_HUE_STEP                    (HUE_CIRCLE / (LEDS_QUANTITY * RAINBOW_HUE_STEP_DEN))
 
 #define RAINBOW_SECTOR_RED_TO_YELLOW        0u      //!< Сектор: красный -> жёлтый
 #define RAINBOW_SECTOR_YELLOW_TO_GREEN      1u      //!< Сектор: жёлтый -> зелёный
@@ -41,6 +43,8 @@
 #define COLOR_CYCLE_PHASE_MAX               2u      //!< Количество полуфаз Color Cycle
 #define COLOR_CYCLE_PHASE_HALF              1u      //!< Граница между полуфазами
 
+#define COLOR_SET_SIZE                      8u      //!< Количество цветов в наборе COLOR_SET
+
 #define LFSR_INITIAL_VALUE                  0xACu   //!< Начальное значение LFSR (ненулевое)
 #define LFSR_POLYNOMIAL                     0xB8u   //!< Полином обратной связи LFSR (x^8+x^6+x^5+x^4+1)
 
@@ -65,6 +69,19 @@ static uint8_t    lfsrState = LFSR_INITIAL_VALUE;                   //!< Сос�
 static uint8_t    sparkleCurrentLed = 0;                            //!< Текущий горящий LED Sparkle
 static uint32_t   sparkleLastUpdateMs = 0;                          //!< Время последней вспышки Sparkle
 
+//! \brief Набор цветов для эффекта COLOR_SET (хаотичный порядок)
+static const uint8_t colorSet[COLOR_SET_SIZE][3] =
+{
+    { 255u,  20u, 147u },   //!< Ярко-розовый (Deep Pink)
+    {  0u, 206u, 209u },    //!< Бирюзовый (Dark Turquoise)
+    { 255u, 165u,   0u },   //!< Янтарный (Orange)
+    { 148u,   0u, 211u },   //!< Тёмно-фиолетовый (Dark Violet)
+    { 173u, 255u,  47u },   //!< Салатовый (Green Yellow)
+    { 255u,  69u,   0u },   //!< Оранжево-красный (Orange Red)
+    {  72u,  61u, 139u },   //!< Тёмно-синий (Dark Slate Blue)
+    {  0u, 255u, 127u }     //!< Весенне-зелёный (Spring Green)
+};
+
 //! \brief Получение следующего значения LFSR
 //! \return Очередное псевдослучайное значение
 static uint8_t LedsEffects_LfsrNext(void)
@@ -85,85 +102,44 @@ static void LedsEffects_GenerateRandomColors(void)
     }
 }
 
-//! \brief Преобразование hue в RGB по цветовому кругу
+//! \brief Преобразование hue в RGB по «радужному» алгоритму (Rainbow HSV)
 //! \param[in]  hue      Оттенок (0-255)
 //! \param[out] pRed     Красная компонента
 //! \param[out] pGreen   Зелёная компонента
 //! \param[out] pBlue    Синяя компонента
+//! \note   В отличие от стандартного HSV, красный занимает только
+//!         1/3 круга (0..85), жёлтый и оранжевый расширены.
+//!         Это убирает «красную полосу» и доминирование красного.
 static void LedsEffects_HueToRgb(uint8_t hue, uint8_t *pRed, uint8_t *pGreen, uint8_t *pBlue)
 {
-    uint8_t sector = hue / RAINBOW_SECTOR_SIZE;
-    uint8_t position = hue % RAINBOW_SECTOR_SIZE;
-    uint8_t fraction = (uint8_t)(((uint16_t)position * RAINBOW_FRACTION_MAX) / RAINBOW_SECTOR_SIZE);
-
     uint8_t red = 0u;
     uint8_t green = 0u;
     uint8_t blue = 0u;
 
-    switch (sector)
+    if (hue < 85u)
     {
-        case RAINBOW_SECTOR_RED_TO_YELLOW:
-        {
-            red = MAX_COMPONENT_VALUE;
-            green = fraction;
-            blue = 0u;
+        // Красный -> зелёный (через жёлтый)
+        red   = (uint8_t)(255u - (uint16_t)hue * 3u);
+        green = (uint8_t)((uint16_t)hue * 3u);
+        blue  = 0u;
+    }
+    else if (hue < 170u)
+    {
+        // Зелёный -> синий (через голубой)
+        uint8_t localHue = (uint8_t)(hue - 85u);
 
-            break;
-        }
+        red   = 0u;
+        green = (uint8_t)(255u - (uint16_t)localHue * 3u);
+        blue  = (uint8_t)((uint16_t)localHue * 3u);
+    }
+    else
+    {
+        // Синий -> красный (через пурпурный)
+        uint8_t localHue = (uint8_t)(hue - 170u);
 
-        case RAINBOW_SECTOR_YELLOW_TO_GREEN:
-        {
-            red = MAX_COMPONENT_VALUE - fraction;
-            green = MAX_COMPONENT_VALUE;
-            blue = 0u;
-
-            break;
-        }
-
-        case RAINBOW_SECTOR_GREEN_TO_CYAN:
-        {
-            red = 0u;
-            green = MAX_COMPONENT_VALUE;
-            blue = fraction;
-
-            break;
-        }
-
-        case RAINBOW_SECTOR_CYAN_TO_BLUE:
-        {
-            red = 0u;
-            green = MAX_COMPONENT_VALUE - fraction;
-            blue = MAX_COMPONENT_VALUE;
-
-            break;
-        }
-
-        case RAINBOW_SECTOR_BLUE_TO_MAGENTA:
-        {
-            red = fraction;
-            green = 0u;
-            blue = MAX_COMPONENT_VALUE;
-
-            break;
-        }
-
-        case RAINBOW_SECTOR_MAGENTA_TO_RED:
-        {
-            red = MAX_COMPONENT_VALUE;
-            green = 0u;
-            blue = MAX_COMPONENT_VALUE - fraction;
-
-            break;
-        }
-
-        default:
-        {
-            red = 0u;
-            green = 0u;
-            blue = 0u;
-
-            break;
-        }
+        red   = (uint8_t)((uint16_t)localHue * 3u);
+        green = 0u;
+        blue  = (uint8_t)(255u - (uint16_t)localHue * 3u);
     }
 
     *pRed = red;
@@ -352,7 +328,7 @@ static uint8_t LedsEffects_AreParamsValid(const LedsEffectsParams *pParams)
         return 0u;
     }
 
-    if (pParams->type > LEDS_EFFECTS_THEATER_CHASE)
+    if (pParams->type > LEDS_EFFECTS_COLOR_SET)
     {
         return 0u;
     }
@@ -435,6 +411,13 @@ static void LedsEffects_NormalizeParams(LedsEffectsParams *pParams)
             case LEDS_EFFECTS_THEATER_CHASE:
             {
                 pParams->periodMs = LEDS_EFFECTS_DEFAULT_THEATER_CHASE_PERIOD_MS;
+
+                break;
+            }
+
+            case LEDS_EFFECTS_COLOR_SET:
+            {
+                pParams->periodMs = LEDS_EFFECTS_DEFAULT_COLOR_SET_PERIOD_MS;
 
                 break;
             }
@@ -532,7 +515,8 @@ static uint8_t LedsEffects_IsEffectFinished(const LedsEffect *pEffect)
     uint8_t  count = pEffect->params.count;
 
     if ((LEDS_EFFECTS_BLINK == pEffect->params.type) ||
-        (LEDS_EFFECTS_PULSE == pEffect->params.type))
+        (LEDS_EFFECTS_PULSE == pEffect->params.type) ||
+        (LEDS_EFFECTS_COLOR_SET == pEffect->params.type))
     {
         if ((0u != durationMs) && (pEffect->elapsedMs >= durationMs))
         {
@@ -940,6 +924,24 @@ static void LedsEffects_ApplyTheaterChase(const LedsEffect *pEffect)
     }
 }
 
+//! \brief Применение шага эффекта Color Set (colorMode игнорируется)
+//! \param[in] pEffect - состояние эффекта
+static void LedsEffects_ApplyColorSet(const LedsEffect *pEffect)
+{
+    uint32_t periodMs = pEffect->params.periodMs;
+
+    if (0u == periodMs)
+    {
+        return;
+    }
+
+    uint32_t colorIndex = (pEffect->elapsedMs / periodMs) % COLOR_SET_SIZE;
+
+    LedsDriver_SetAll(colorSet[colorIndex][0],
+                      colorSet[colorIndex][1],
+                      colorSet[colorIndex][2]);
+}
+
 //! \brief Применение текущего эффекта (шаг обновления)
 static void LedsEffects_ApplyCurrent(void)
 {
@@ -1018,6 +1020,13 @@ static void LedsEffects_ApplyCurrent(void)
         case LEDS_EFFECTS_THEATER_CHASE:
         {
             LedsEffects_ApplyTheaterChase(&currentEffect);
+
+            break;
+        }
+
+        case LEDS_EFFECTS_COLOR_SET:
+        {
+            LedsEffects_ApplyColorSet(&currentEffect);
 
             break;
         }

@@ -20,7 +20,7 @@ typedef enum
     APP_STATE_GAME_MELODY,              //!< Игра "Мелодия"
     APP_STATE_GAME_INTERVAL,            //!< Игра "Интервал"
     APP_STATE_GAME_MEMORY,              //!< Игра "Память"
-    APP_STATE_GAME_NOTES,               //!< Игра "Ноты"
+    APP_STATE_PLAY_NOTES,               //!< Воспроизведение нот в свободном режиме
     APP_STATE_GAME_SELECT,              //!< Выбор игры
     APP_STATE_PAUSE,                    //!< Пауза
     APP_STATE_SETTINGS,                 //!< Настройки
@@ -58,6 +58,7 @@ typedef struct
     void     (*Render)(void);                                       //!< Указатель на функцию отрисовки дисплея
     void     (*DeInit)(void);                                       //!< Указатель на функцию сброса
     AppState (*OnButton)(Buttons button, ButtonsDriverEvent event); //!< Указатель на функцию-обработчик нажатий на кнопки
+    uint8_t  ownsLeds;                                              //!< 1 = экран сам управляет LED (SyncPeriphery/LedsEffects не тикаются)
 } AppScreen;
 
 //! \brief Проверка, является ли состояние приложения экраном меню

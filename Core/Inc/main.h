@@ -59,6 +59,8 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define GreenLed_Pin GPIO_PIN_13
 #define GreenLed_GPIO_Port GPIOC
+#define NoiseSource_Pin GPIO_PIN_0
+#define NoiseSource_GPIO_Port GPIOA
 #define Button5_Pin GPIO_PIN_12
 #define Button5_GPIO_Port GPIOB
 #define Button6_Pin GPIO_PIN_13
